@@ -1,0 +1,38 @@
+schema: sdd-with-feedback-loop
+
+context: |
+  Flow: proposal -> design -> specs -> tasks -> tests -> apply -> archive. Keep artifacts concise and implementation-ready.
+  All file/folder references are project-root-relative (e.g. openspec/changes/my-change/proposal.md).
+  All work on a change (proposal through apply and archive) happens in its dedicated git worktree `.worktrees/<change-name>`, never the primary checkout; the propose skill (step 3) creates it and pushes the branch, and `.worktrees/` must be ignored (via `.gitignore`, or `.git/info/exclude` until the change's PR adds it).
+
+rules:
+  proposal:
+    - 'Required sections: "GitHub Issues", "Why", "Scope", "What Changes", "Risks", "Open Questions". "Out of Scope" is the non-goals list; "Why" carries current vs desired behavior, constraints, assumptions and edge cases. Call out gaps and assumptions.'
+    - 'Open Questions must be concrete; if none, state that no unresolved ambiguity exists.'
+    - "Include the change-control note: if scope changes after approval, proposal/design/specs/tasks must be updated before apply."
+    - "Proposal must be reviewed and explicitly approved by a human before design, specs, tasks, or apply proceed — UNLESS the change was started with the explore workflow, every open question raised in that session was resolved, and the user then explicitly instructs the agent to proceed with the proposal artifact. That instruction counts as approval: continue through design, specs, and tasks without another approval pause. This exception does not apply to apply."
+
+  design:
+    - 'Required sections: "Context", "Goals / Non-Goals", "Decisions", "Risks / Trade-offs", "Rollback / Mitigation", "Operational Blocking Policy", "Open Questions". Record only what the proposal does not already say; write "see proposal" for goals, non-goals, risks or questions it covers.'
+    - "Every major proposal element maps to a decision; each decision names the proposal element it addresses, its functional and non-functional requirements, and testability notes with the spec scenario reference."
+    - "The Operational Blocking Policy covers CI (including quality gates and coverage), review, and security failures."
+
+  specs:
+    - "Scenarios are measurable Given/When/Then (or WHEN/THEN); include non-functional criteria only for affected categories. The Traceability block is the single home for requirement -> scenario -> task traceability."
+    - "NFAC scenarios MUST NOT duplicate scenarios already present in the functional requirements sections. If a functional scenario already covers a given access-control, error-handling, or behavioral case, the NFAC Security section MUST cross-reference that functional scenario (e.g., 'See functional scenario: <name>') instead of repeating it. Only add a distinct NFAC scenario when it expresses a genuinely new non-functional property (latency budget, audit log, token not leaked in error body, etc.)."
+    - "Delta spec files inside openspec/changes/<name>/specs/<capability>/ MUST be named spec.md (not named after the capability). The directory name carries the capability identity; the file is always spec.md."
+    - "When a delta spec is promoted to openspec/specs/<capability>/spec.md during archive, all relative references to design.md and tasks.md MUST be updated to point to their archived locations: ../../changes/archive/YYYY-MM-DD-<name>/design.md and ../../changes/archive/YYYY-MM-DD-<name>/tasks.md."
+
+  tasks:
+    - "When initializing a change manually (without the openspec-propose skill), run npm run opsx:init-change -- <change-name> [capability-name] from project root."
+    - "Keep default artifact ordering from schema dependencies."
+    - 'Sections: "Preparation", "Preflight", "Execution", "Pre-Commit Code Review", "Validation", "PR and Merge", "Post-Merge". Each task states how to verify it, and names its tests.md cases. Strict BDD/TDD: failing test first.'
+    - "Process lives in skills/openspec-apply-change and skills/openspec-archive-change (worktree, issue lifecycle, pre-commit review, PR triage loop, archive). tasks.md references them and does not restate them."
+    - "Definition of done for apply: the PR is merged with every required CI check passing, including whatever quality gates the repo defines (tests, build, lint/static analysis, security scans, coverage). Use the repo's own docs and CI config for commands and thresholds; never name tools or numbers here. Never waive, lower, skip, or disable a check to get green; if a gate looks wrong, pause and ask the user. The change as a whole is done only after archive and cleanup finish."
+    - "Open the PR with `Closes #N` for each linked issue; enable auto-merge only after review-pr reports zero findings and no thread is unresolved (never --admin); at most two fix iterations, then escalate."
+    - "Post-Merge: run /opsx:archive."
+    - "Include ownership metadata (implementer, reviewer, approvals) and a blocking flow for CI failures, review comments, and security findings."
+    - "All file/folder references in tasks content are project-root-relative; never absolute."
+
+  tests:
+    - "Each case maps to a task in tasks.md and a scenario in the specs."
