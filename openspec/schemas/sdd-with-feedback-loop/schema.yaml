@@ -1,0 +1,71 @@
+name: sdd-with-feedback-loop
+version: 1
+description: >
+  Spec-driven development with full feedback loop:
+  proposal → design → specs → tasks → apply → archive.
+
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Change proposal capturing why, scope, and risks
+    template: proposal.md
+    instruction: |
+      Include a Capabilities subsection under What Changes: list New Capabilities (durable-behavior kebab-case names, each becomes specs/<capability-path>/spec.md) and Modified Capabilities (exact existing path under openspec/specs/; only if requirement-level behavior changes). Before filling it in, research existing specs: `openspec list --specs`, then `openspec show "<spec-id>" --type spec --json --no-scenarios`, and read relevant specs in full with `openspec show "<spec-id>" --type spec`. Reuse an existing capability path instead of inventing a near-duplicate.
+      Every change must declare at least one capability or set `skip_specs: true` in the change's `.openspec.yaml` (pure refactor, tooling, docs with no behavior change); `openspec validate` rejects a zero-delta change otherwise. Mark breaking changes with **BREAKING**.
+      Assign any ticket used for this proposal or exploration to the current user.
+    requires: []
+
+  - id: design
+    generates: design.md
+    description: Technical design mapping proposal elements to implementation decisions
+    template: design.md
+    instruction: |
+      Technical design only; see config rules for required sections and mapping.
+    requires:
+      - proposal
+
+  - id: specs
+    generates: specs/**/*.md
+    description: Capability specifications with behavior-driven acceptance criteria
+    template: spec.md
+    instruction: |
+      Create one specs/<capability-path>/spec.md per capability in the proposal; write them one at a time and skip files that already exist.
+      Format: `### Requirement: <name>` with SHALL/MUST wording and `#### Scenario: <name>` (exactly four hashtags; fewer fails silently). Every requirement needs at least one scenario. Keep each requirement description to 500 characters or fewer (`openspec validate --strict` fails otherwise); put examples and edge cases in scenarios.
+      Delta operations: ADDED, MODIFIED (copy the ENTIRE existing requirement block from openspec/specs/<capability-path>/spec.md and edit it; headers must match), REMOVED (requires **Reason** and **Migration**), RENAMED (FROM:/TO:).
+      New capabilities start with a `## Purpose` section (50+ characters). Do not add Purpose to a delta for an existing capability; edit the main spec directly to change it.
+      Run `openspec validate <change-name> --strict` before finishing.
+    requires:
+      - proposal
+      - design
+
+  - id: tasks
+    generates: tasks.md
+    description: Implementation task checklist with Preparation through Post-Merge steps
+    template: tasks.md
+    instruction: |
+      Create the task list from the template (sections: Preparation, Preflight, Execution, Pre-Commit Code Review, Validation, PR and Merge, Post-Merge). Strict BDD/TDD. Include ownership metadata and a blocking resolution flow.
+      Process details (worktree, issue lifecycle, review, PR triage loop, archive) live in the apply and archive skills: reference them, do not restate them. Keep the template's pointers.
+      Validation requires the repo's CI-equivalent checks (tests, build, lint/static analysis, security, coverage) to pass. Apply is complete only when the PR is merged with every required check passing.
+      Each task states how to verify completion in the checkbox line, and each task group lands its own tests and docs rather than deferring them. Tracked tasks must be checkboxes (`- [ ]`); a line without a checkbox is not tracked by apply.
+      Archive and post-merge bullets that cannot complete before archive may be kept as plain bullets in a trailing `## Workflow follow-up` section.
+      All paths must be relative to project root.
+    requires:
+      - specs
+
+  - id: tests
+    generates: tests.md
+    description: Test cases following a strict TDD workflow
+    template: tests.md
+    instruction: |
+      Create test cases for all tasks (strict TDD). Map each case to a task and a spec scenario.
+    requires:
+      - tasks
+
+apply:
+  requires: [tasks, tests]
+  tracks: tasks.md
+  instruction: |
+    Read tasks, tests and specs (proposal and design only when needed), work through pending tasks in order, and mark each complete (`- [x]`) as you go.
+    Follow strict TDD. Run the pre-commit code review before every commit.
+    After the PR is open, drive it to merge autonomously using the apply skill's event-driven triage loop; never poll with fixed sleeps.
+    Pause if you hit blockers or need clarification.
