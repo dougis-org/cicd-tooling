@@ -17,7 +17,7 @@
   - Events created by the default `GITHUB_TOKEN` do not start other workflows, so a PR opened with it never gets the required checks and auto-merge waits forever. A different credential is required; this is the central design decision (see `design.md`).
   - Consumers call the workflow at `@main`, so a merged change reaches every consumer immediately. Credentials must be provisioned before merge.
   - Checked on cookbook-tanstack: repo auto-merge is enabled; both rulesets require 0 approving reviews but require review-thread resolution; allowed merge methods intersect at squash and rebase (merge commits are not allowed).
-  - Assumption: cookbook-tanstack is the only consumer today (code search over the org found no other caller); the design must still work for future consumers with different protection.
+  - Consumers: cookbook-tanstack (current caller) and session-combat (confirmed by the owner as a consumer; it needs the same caller update and App installation). The design must still work for future consumers with different protection.
   - Edge cases: an open sync PR already exists when upstream moves again; two pushes to `main` land close together; the PR merges and the next push event must not open another PR; the staged-files safety guard must be kept.
 
 ## Scope
@@ -66,9 +66,8 @@
 
 ## Open Questions
 
-- Does the owner prefer creating a new dedicated GitHub App or reusing an existing one? Needed from: repo owner; blocker for apply: yes (rollout step, not code).
-- Should a missing credential fail the job (recommended) or fall back to `GITHUB_TOKEN` and open a PR that will not get checks? Needed from: repo owner; blocker for apply: no (default is fail-fast).
-- Do other repos besides cookbook-tanstack consume this workflow privately or in other orgs? Needed from: repo owner; blocker for apply: no.
+- Resolved by the owner: create a new dedicated GitHub App; a missing credential fails fast (no `GITHUB_TOKEN` fallback); session-combat is a consumer alongside cookbook-tanstack.
+- Confirm session-combat's ruleset and required checks (merge methods, path-filtered checks, review-thread rule) before its rollout. Needed from: repo owner; blocker for apply: no.
 
 ## Change Control
 
