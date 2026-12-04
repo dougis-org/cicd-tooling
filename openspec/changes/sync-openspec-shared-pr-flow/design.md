@@ -16,7 +16,7 @@
 
 - Chosen: after the pointer changes, run `git switch -C chore/sync-openspec-shared` from the checked-out `main`, stage only the submodule path, apply the existing staged-files guard, commit `chore: sync <path> to upstream main [ci-submodule-sync]`, then push with an explicit lease:
   `git fetch origin chore/sync-openspec-shared` (tolerate "not found"), `git push --force-with-lease=chore/sync-openspec-shared:<fetched-sha-or-empty> origin chore/sync-openspec-shared`.
-  Then `gh pr list --head chore/sync-openspec-shared --base main --state open`: if none, `gh pr create` with title `chore: sync <path> to upstream main [ci-submodule-sync]` and a short body naming before/after SHAs; if one exists, update its body. Always finish with `gh pr merge <n> --auto --squash` (idempotent).
+  Then `gh pr list --head chore/sync-openspec-shared --base main --state open` (filtered to same-repo heads: `isCrossRepository` false, so a fork branch of the same name is never updated or auto-merged): if none, `gh pr create` with title `chore: sync <path> to upstream main [ci-submodule-sync]` and a short body naming before/after SHAs; if one exists, update its body. Always finish with `gh pr merge <n> --auto --squash` (idempotent).
 - Alternatives: a unique branch per upstream SHA (rejected: piles up branches and PRs, duplicates on rerun); `git push` to `main` with a bypass (see Decision 3); updating the PR through the API only (rejected: the commit must be a real git commit).
 - Rationale: the branch is always `main` plus exactly one commit, so it can never conflict or go stale, and `--force-with-lease` with an explicit expected SHA refuses to clobber a branch someone else changed unexpectedly.
 - Merge method: `--squash`, because both rulesets allow squash and rebase only; merge commits would be rejected. Squash uses the PR title, which carries the marker.
@@ -51,8 +51,8 @@
 
 - Chosen: three layers.
   1. Natural idempotency: the pointer comparison. After the sync PR squash-merges, the next push to `main` resolves to BEFORE == AFTER and exits as a green no-op without creating a branch or PR.
-  2. Cheaper skip: change the job `if` to skip runs triggered by sync commits: `github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[ci-submodule-sync]')`. The merge is made via auto-merge under the App's identity, so the actor check alone no longer matches; the squash commit message inherits the PR title, which contains the marker.
-  3. Concurrency: keep `group: sync-openspec-shared-${{ github.ref }}` with `cancel-in-progress: false` so overlapping pushes serialize and the second run sees the first's open PR.
+  2. Actor skip only: the job `if` is `github.actor != 'github-actions[bot]'`. The merge of the sync PR is NOT skipped by marker: the pointer comparison already makes it a no-op, and not skipping lets a newer upstream pointer sync (review finding on PR #4).
+  3. Concurrency: one repository-wide group `sync-openspec-shared-${{ github.repository }}` with `cancel-in-progress: false` so overlapping pushes serialize and the second run sees the first's open PR.
 - Open PR exists and upstream moves again: the branch is rebuilt from the current `main` and force-pushed (with lease); the PR updates in place and checks rerun.
 - Rationale: the marker skip is an optimization; correctness never depends on it because layer 1 holds on its own.
 - Proposal element addressed: Why (edge cases), Risks (duplicates).
