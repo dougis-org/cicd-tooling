@@ -19,8 +19,10 @@ checks. It never pushes to `main`.
 3. Opens a PR to `main` titled the same way, or updates the open one, and enables
    squash auto-merge. The PR merges once the repo's required checks pass.
 
-The `[ci-submodule-sync]` marker is also how the job skips the push event produced
-by merging the sync PR.
+Merging the sync PR triggers another run. That run is a green no-op when the pointer
+is already current, and syncs the newer pointer when upstream moved in the meantime.
+The sync PR is only ever looked up among same-repository branches, so a fork's
+branch of the same name cannot be updated or auto-merged by this workflow.
 
 ### Inputs and secrets
 

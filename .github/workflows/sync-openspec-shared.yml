@@ -18,10 +18,11 @@ on:
         description: 'Private key (PEM) of the GitHub App'
         required: false
 
-# Prevent overlapping sync jobs; let each run finish so the second run sees the
-# first run's open PR instead of creating another.
+# One group per repository (not per ref): every run updates the same shared sync
+# branch, so runs from different refs must not race and replace a newer pointer with
+# an older one. Let each run finish so the next run sees the open PR.
 concurrency:
-  group: sync-openspec-shared-${{ github.ref }}
+  group: sync-openspec-shared-${{ github.repository }}
   cancel-in-progress: false
 
 # All writes use the GitHub App token, not GITHUB_TOKEN.
@@ -34,13 +35,10 @@ env:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    # Skip automation-generated commits to prevent recursive triggering. The sync PR
-    # is squash-merged by the App, so the actor check alone no longer matches; the
-    # squash commit message inherits the PR title, which carries the marker.
-    # Correctness does not depend on this: an up-to-date pointer is a no-op anyway.
-    if: >-
-      github.actor != 'github-actions[bot]' &&
-      !contains(github.event.head_commit.message, '[ci-submodule-sync]')
+    # Only skip bot-actor pushes. Merging the sync PR triggers a run too, and that is
+    # intentional: if upstream moved while the PR was open, the pointer comparison below
+    # picks up the newer pointer; if not, it is a green no-op.
+    if: github.actor != 'github-actions[bot]'
 
     steps:
       - name: Verify App credentials
@@ -153,10 +151,10 @@ jobs:
           TITLE="chore: sync $SUBMODULE_PATH to upstream main [ci-submodule-sync]"
           BODY="Automated update of \`$SUBMODULE_PATH\`: \`$BEFORE\` -> \`$AFTER\`."
 
-          PR=$(gh pr list --head "$SYNC_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          PR=$(gh pr list --head "$SYNC_BRANCH" --base main --state open --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')
           if [ -z "$PR" ]; then
             gh pr create --head "$SYNC_BRANCH" --base main --title "$TITLE" --body "$BODY"
-            PR=$(gh pr list --head "$SYNC_BRANCH" --base main --state open --json number --jq '.[0].number')
+            PR=$(gh pr list --head "$SYNC_BRANCH" --base main --state open --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not)) | .[0].number')
           else
             gh pr edit "$PR" --title "$TITLE" --body "$BODY"
           fi
