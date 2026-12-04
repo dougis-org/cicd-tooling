@@ -8,31 +8,74 @@ on:
         required: false
         type: string
         default: '.github/openspec-shared'
+    secrets:
+      # Declared optional at the schema level so a caller that omits them fails
+      # with the actionable message from the first step, not a validation error.
+      app-id:
+        description: 'ID of the GitHub App used to push the sync branch and open the PR'
+        required: false
+      app-private-key:
+        description: 'Private key (PEM) of the GitHub App'
+        required: false
 
-# Prevent overlapping sync jobs; let each run finish so a trailing no-op
-# cleans up rather than cancelling a mid-commit run.
+# Prevent overlapping sync jobs; let each run finish so the second run sees the
+# first run's open PR instead of creating another.
 concurrency:
   group: sync-openspec-shared-${{ github.ref }}
   cancel-in-progress: false
 
+# All writes use the GitHub App token, not GITHUB_TOKEN.
 permissions:
-  contents: write
+  contents: read
+
+env:
+  SYNC_BRANCH: chore/sync-openspec-shared
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-    # Skip automation-generated commits to prevent recursive triggering.
-    # When this workflow pushes "[ci-submodule-sync]" to main, the resulting
-    # push event will have actor=github-actions[bot] and this guard fires.
-    if: github.actor != 'github-actions[bot]'
+    # Skip automation-generated commits to prevent recursive triggering. The sync PR
+    # is squash-merged by the App, so the actor check alone no longer matches; the
+    # squash commit message inherits the PR title, which carries the marker.
+    # Correctness does not depend on this: an up-to-date pointer is a no-op anyway.
+    if: >-
+      github.actor != 'github-actions[bot]' &&
+      !contains(github.event.head_commit.message, '[ci-submodule-sync]')
 
     steps:
+      - name: Verify App credentials
+        env:
+          APP_ID: ${{ secrets.app-id }}
+          APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+        run: |
+          missing=0
+          if [ -z "$APP_ID" ]; then
+            echo "::error::Secret 'app-id' is missing. Pass it from the caller (or use 'secrets: inherit'). See README.md, section 'sync-openspec-shared'."
+            missing=1
+          fi
+          if [ -z "$APP_PRIVATE_KEY" ]; then
+            echo "::error::Secret 'app-private-key' is missing. Pass it from the caller (or use 'secrets: inherit'). See README.md, section 'sync-openspec-shared'."
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.app-id }}
+          private-key: ${{ secrets.app-private-key }}
+          # Limited to the current repository (the action default).
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Checkout main with submodules
         uses: actions/checkout@v6
         with:
           ref: main
           submodules: true
           fetch-depth: 1
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Configure git identity
         run: |
@@ -55,6 +98,9 @@ jobs:
           AFTER=$(git submodule status "$SUBMODULE_PATH" | awk '{print $1}' | tr -d '+')
           echo "Upstream submodule pointer: $AFTER"
 
+          echo "before=$BEFORE" >> "$GITHUB_OUTPUT"
+          echo "after=$AFTER" >> "$GITHUB_OUTPUT"
+
           if [ "$BEFORE" = "$AFTER" ]; then
             echo "submodule_changed=false" >> "$GITHUB_OUTPUT"
             echo "No-op: $SUBMODULE_PATH is already current at $AFTER"
@@ -63,11 +109,14 @@ jobs:
             echo "Updated: $SUBMODULE_PATH $BEFORE -> $AFTER"
           fi
 
-      - name: Commit and push submodule update
+      - name: Commit and push sync branch
         if: steps.update.outputs.submodule_changed == 'true'
         env:
           SUBMODULE_PATH: ${{ inputs.submodule-path }}
         run: |
+          # Rebuild the branch from the checked-out main: always main + one commit.
+          git switch -C "$SYNC_BRANCH"
+
           # Stage only the submodule pointer file
           git add "$SUBMODULE_PATH"
 
@@ -81,5 +130,37 @@ jobs:
 
           # Deterministic commit message used as a traceability marker and loop guard
           git commit -m "chore: sync $SUBMODULE_PATH to upstream main [ci-submodule-sync]"
-          git push origin main
-          echo "Pushed submodule pointer update to main"
+
+          # Checkout is shallow, so fetch the remote branch explicitly to learn what
+          # to lease against. A missing branch is fine: the lease then expects none.
+          EXPECTED=""
+          if git fetch --depth=1 origin "+refs/heads/$SYNC_BRANCH:refs/remotes/origin/$SYNC_BRANCH"; then
+            EXPECTED=$(git rev-parse "refs/remotes/origin/$SYNC_BRANCH")
+          else
+            echo "Remote branch $SYNC_BRANCH does not exist yet"
+          fi
+          git push --force-with-lease="$SYNC_BRANCH:$EXPECTED" origin "$SYNC_BRANCH"
+          echo "Pushed $SYNC_BRANCH"
+
+      - name: Open or update pull request
+        if: steps.update.outputs.submodule_changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SUBMODULE_PATH: ${{ inputs.submodule-path }}
+          BEFORE: ${{ steps.update.outputs.before }}
+          AFTER: ${{ steps.update.outputs.after }}
+        run: |
+          TITLE="chore: sync $SUBMODULE_PATH to upstream main [ci-submodule-sync]"
+          BODY="Automated update of \`$SUBMODULE_PATH\`: \`$BEFORE\` -> \`$AFTER\`."
+
+          PR=$(gh pr list --head "$SYNC_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -z "$PR" ]; then
+            gh pr create --head "$SYNC_BRANCH" --base main --title "$TITLE" --body "$BODY"
+            PR=$(gh pr list --head "$SYNC_BRANCH" --base main --state open --json number --jq '.[0].number')
+          else
+            gh pr edit "$PR" --title "$TITLE" --body "$BODY"
+          fi
+
+          # Idempotent: safe to repeat on a PR that already has auto-merge enabled
+          gh pr merge "$PR" --auto --squash
+          echo "PR #$PR will auto-merge once required checks pass"
