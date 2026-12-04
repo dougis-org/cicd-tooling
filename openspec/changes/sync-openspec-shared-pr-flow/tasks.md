@@ -11,7 +11,7 @@ Ownership: Implementer: repo owner / assigned agent | Reviewer(s): repo owner | 
 ## Preflight
 
 - [ ] Verify `pr-review-toolkit:review-pr` is available; if not, halt, tell the user the plugin is required with install guidance, and wait for confirmation
-- [ ] Confirm rollout prerequisites with the owner (Design Decision 5): GitHub App created and installed on cookbook-tanstack, org secrets `SYNC_APP_ID` and `SYNC_APP_PRIVATE_KEY` scoped to selected repos, repo "Allow auto-merge" on. These are not code and must exist before the workflow change merges.
+- [ ] Confirm rollout prerequisites with the owner (Design Decision 5): new dedicated GitHub App created and installed on cookbook-tanstack and session-combat, org secrets `SYNC_APP_ID` and `SYNC_APP_PRIVATE_KEY` scoped to selected repos, repo "Allow auto-merge" on. These are not code and must exist before the workflow change merges.
 - [ ] Install `actionlint` locally (release binary) and confirm `actionlint --version` runs
 
 ## Execution
@@ -55,4 +55,4 @@ Blocking: CI failure, security finding, or unresolved review comment -> fix -> v
 ## Workflow follow-up
 
 - Update the cookbook-tanstack caller (`permissions: contents: read`, `secrets: inherit`, optional `workflow_dispatch`) after the workflow change merges, then, once the owner has done the separate manual bump to `3a811c4`, trigger a sync and confirm one PR auto-merges and the following run is a no-op.
-- Repeat credential provisioning and caller update for any future consumer repo.
+- Repeat the caller update and verification in session-combat (check its ruleset and required checks first), then for any future consumer repo.

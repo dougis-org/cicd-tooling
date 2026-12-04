@@ -29,7 +29,7 @@
 - Reduce the workflow's own `GITHUB_TOKEN` permissions to what is needed and document what callers must grant.
 - Revise the loop guard so it also holds when the merge to `main` is made by the App rather than `github-actions[bot]`.
 - Document the workflow, credentials and caller template in the repo README.
-- Roll out to consumers: provision the App and secrets, merge, then verify in cookbook-tanstack.
+- Roll out to consumers (cookbook-tanstack, session-combat): create the new App and secrets, merge, then verify in each.
 
 ### Out of Scope (non-goals)
 

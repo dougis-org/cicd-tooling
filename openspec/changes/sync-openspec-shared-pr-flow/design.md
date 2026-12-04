@@ -60,7 +60,7 @@
 
 ### Decision 5: Rollout order and caller template
 
-- Chosen order: (1) create the App and install it on cookbook-tanstack with only Contents and Pull requests write; (2) add org secrets scoped to selected repos; (3) confirm repo setting "Allow auto-merge" is on; (4) merge this workflow change to cicd-tooling `main`; (5) update the cookbook-tanstack caller (`permissions: contents: read`, `secrets: inherit`, optionally add `workflow_dispatch` for manual runs); (6) after the separate manual pointer bump, trigger a sync and watch one cycle; (7) repeat 1-2 and 5 for any future consumer.
+- Chosen order: (1) create a new dedicated App (e.g. `cicd-submodule-sync`) and install it on cookbook-tanstack and session-combat with only Contents and Pull requests write; (2) add org secrets scoped to selected repos; (3) confirm repo setting "Allow auto-merge" is on; (4) merge this workflow change to cicd-tooling `main`; (5) update the cookbook-tanstack caller (`permissions: contents: read`, `secrets: inherit`, optionally add `workflow_dispatch` for manual runs); (6) after the separate manual pointer bump, trigger a sync and watch one cycle; (7) repeat the caller update and verification for session-combat and any future consumer.
 - Because callers use `@main`, step 4 before steps 1-2 would turn cookbook-tanstack red with the credential error; this is called out in tasks as a hard prerequisite.
 - Proposal element addressed: Risks (blast radius), Scope (rollout).
 
@@ -96,5 +96,6 @@ Specs: `specs/submodule-sync-pr-flow/spec.md`.
 
 ## Open Questions
 
+- Fail-fast on missing credentials and a new dedicated App are decided (owner).
 - Pin `actions/create-github-app-token` to a release tag or a commit SHA, given the repo already uses `actions/checkout@v6` by tag? (Default: tag, consistent with the repo.)
 - Should the PR body list upstream commit subjects between BEFORE and AFTER? (Nice to have; needs `openspec-shared` history, fetched with depth.)
