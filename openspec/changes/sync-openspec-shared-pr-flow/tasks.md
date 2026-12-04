@@ -55,4 +55,4 @@ Blocking: CI failure, security finding, or unresolved review comment -> fix -> v
 ## Workflow follow-up
 
 - Update the cookbook-tanstack caller (`permissions: contents: read`, `secrets: inherit`, optional `workflow_dispatch`) after the workflow change merges, then, once the owner has done the separate manual bump to `3a811c4`, trigger a sync and confirm one PR auto-merges and the following run is a no-op.
-- Repeat the caller update and verification in session-combat (check its ruleset and required checks first), then for any future consumer repo.
+- Add the sync caller workflow to session-combat (it has none; ruleset and required checks already checked, squash-only, checks `ci-gate` and Codacy), install the App there, and verify one cycle, then for any future consumer repo.

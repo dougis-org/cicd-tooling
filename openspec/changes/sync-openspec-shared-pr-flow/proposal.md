@@ -18,6 +18,7 @@
   - Consumers call the workflow at `@main`, so a merged change reaches every consumer immediately. Credentials must be provisioned before merge.
   - Checked on cookbook-tanstack: repo auto-merge is enabled; both rulesets require 0 approving reviews but require review-thread resolution; allowed merge methods intersect at squash and rebase (merge commits are not allowed).
   - Consumers: cookbook-tanstack (current caller) and session-combat (confirmed by the owner as a consumer; it needs the same caller update and App installation). The design must still work for future consumers with different protection.
+  - session-combat (checked 2026-12-04): rulesets "Protect Main Branch (org wide)" (27937674) and "Main Merge rules" (11109765) require a PR, 0 approvals, review-thread resolution and Copilot review; merge methods intersect at squash only (so `--squash` is correct there too); required checks are `Codacy Static Code Analysis` and `ci-gate` (`build-test.yml` runs on every PR to `main`, no path filter on the trigger, and `ci-gate` uses `if: always()`, so a submodule-only PR will report it). Repo auto-merge is enabled. It already has the `.github/openspec-shared` submodule but no `sync-openspec-shared.yml` caller, so rollout adds one rather than editing one.
   - Edge cases: an open sync PR already exists when upstream moves again; two pushes to `main` land close together; the PR merges and the next push event must not open another PR; the staged-files safety guard must be kept.
 
 ## Scope
@@ -67,7 +68,7 @@
 ## Open Questions
 
 - Resolved by the owner: create a new dedicated GitHub App; a missing credential fails fast (no `GITHUB_TOKEN` fallback); session-combat is a consumer alongside cookbook-tanstack.
-- Confirm session-combat's ruleset and required checks (merge methods, path-filtered checks, review-thread rule) before its rollout. Needed from: repo owner; blocker for apply: no.
+- None blocking. session-combat was checked on 2026-12-04 (see Why, constraints); rollout there also needs a new caller workflow, since it has none yet. Needed from: repo owner; blocker for apply: no.
 
 ## Change Control
 
