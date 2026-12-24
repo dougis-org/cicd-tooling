@@ -1,0 +1,61 @@
+name: OpenSpec gate
+
+on:
+  workflow_call:
+    inputs:
+      openspec-version:
+        description: Exact version of the OpenSpec CLI
+        type: string
+        default: 2.3.0
+      sync-app-login:
+        description: Login of the App that opens openspec-shared sync PRs
+        type: string
+        default: cicd-submodule-sync[bot]
+      submodule-path:
+        description: Path of the openspec-shared submodule
+        type: string
+        default: .github/openspec-shared
+      extra-test-patterns:
+        description: Extra globs for test files, one per line
+        type: string
+        default: ''
+      extra-ci-patterns:
+        description: Extra globs for CI files, one per line
+        type: string
+        default: ''
+      extra-docs-patterns:
+        description: Extra globs for docs files, one per line
+        type: string
+        default: ''
+      extra-dependency-patterns:
+        description: Extra globs for dependency files, one per line
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the PR merge commit
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check for an OpenSpec change
+        uses: dougis-org/cicd-tooling/.github/actions/openspec-gate@main
+        with:
+          github-token: ${{ github.token }}
+          openspec-version: ${{ inputs.openspec-version }}
+          sync-app-login: ${{ inputs.sync-app-login }}
+          submodule-path: ${{ inputs.submodule-path }}
+          extra-test-patterns: ${{ inputs.extra-test-patterns }}
+          extra-ci-patterns: ${{ inputs.extra-ci-patterns }}
+          extra-docs-patterns: ${{ inputs.extra-docs-patterns }}
+          extra-dependency-patterns: ${{ inputs.extra-dependency-patterns }}

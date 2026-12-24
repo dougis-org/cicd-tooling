@@ -1,0 +1,44 @@
+name: OpenSpec gate
+description: Fails a pull request that needs an OpenSpec change and has no valid one
+inputs:
+  github-token:
+    description: Token with contents and pull-requests read access
+    required: true
+  openspec-version:
+    description: Exact version of the OpenSpec CLI
+    required: true
+  sync-app-login:
+    description: Login of the App that opens openspec-shared sync PRs
+    required: true
+  submodule-path:
+    description: Path of the openspec-shared submodule
+    required: true
+  extra-test-patterns:
+    description: Extra globs for test files, one per line
+    default: ''
+  extra-ci-patterns:
+    description: Extra globs for CI files, one per line
+    default: ''
+  extra-docs-patterns:
+    description: Extra globs for docs files, one per line
+    default: ''
+  extra-dependency-patterns:
+    description: Extra globs for dependency files, one per line
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Check the pull request
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        OPENSPEC_VERSION: ${{ inputs.openspec-version }}
+        SYNC_APP_LOGIN: ${{ inputs.sync-app-login }}
+        SUBMODULE_PATH: ${{ inputs.submodule-path }}
+        EXTRA_TEST_PATTERNS: ${{ inputs.extra-test-patterns }}
+        EXTRA_CI_PATTERNS: ${{ inputs.extra-ci-patterns }}
+        EXTRA_DOCS_PATTERNS: ${{ inputs.extra-docs-patterns }}
+        EXTRA_DEPENDENCY_PATTERNS: ${{ inputs.extra-dependency-patterns }}
+      run: node "$ACTION_PATH/gate.mjs"

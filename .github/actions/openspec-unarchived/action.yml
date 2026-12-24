@@ -1,0 +1,20 @@
+name: OpenSpec unarchived report
+description: Keeps one issue that lists OpenSpec changes on the default branch that were not archived
+inputs:
+  github-token:
+    description: Token with contents read and issues write access
+    required: true
+  stale-days:
+    description: Days without a commit before a change is listed
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Report unarchived changes
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        STALE_DAYS: ${{ inputs.stale-days }}
+      run: node "$ACTION_PATH/report.mjs"
