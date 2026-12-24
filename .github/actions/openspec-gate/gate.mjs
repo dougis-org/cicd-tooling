@@ -21,7 +21,7 @@ export async function runGate({ cwd, pullRequest, listCommits, installCli, setti
     const result = decide({
       files: changedFiles(cwd),
       author: pullRequest.user.login,
-      dependabotCommitsOnly: await isDependabotOnly(pullRequest, listCommits, log),
+      dependabotCommitsOnly: await isDependabotOnly({ pullRequest, headSha: git(cwd, 'rev-parse', 'HEAD^2').trim(), listCommits, log }),
       read: (side, path) => git(cwd, 'show', `${side === 'before' ? 'HEAD^1' : 'HEAD'}:${path}`),
       ...settings,
     });
@@ -45,11 +45,11 @@ export function changedFiles(cwd) {
 }
 
 // An author name can be forged, so the commit must also be signed by GitHub or Dependabot.
-export async function isDependabotOnly(pullRequest, listCommits, log) {
+export async function isDependabotOnly({ pullRequest, headSha, listCommits, log }) {
   if (pullRequest.user.login !== DEPENDABOT || pullRequest.commits > MAX_DEPENDABOT_COMMITS) return false;
   try {
     const commits = await listCommits();
-    return commits.length > 0 && commits.every(isDependabotCommit);
+    return commits.at(-1)?.sha === headSha && commits.every(isDependabotCommit);
   } catch (error) {
     log(`Could not read the PR's commits, so the Dependabot exemption was not applied: ${JSON.stringify(error.message)}`);
     return false;
@@ -69,7 +69,7 @@ function validateChanges({ cwd, changes, installCli, settings, log }) {
   const validate = installCli(settings.cliVersion, cwd);
   const results = changes.map((name) => ({ name, ...validate(name) }));
   const passed = results.every((result) => result.valid);
-  const details = results.map(({ name, valid, output }) => (valid ? `- \`${name}\`: valid` : `- \`${name}\`: invalid\n\n${indent(output)}\n`));
+  const details = results.map(({ name, valid, output }) => (valid ? `- \`${name}\`: valid` : `- \`${name}\`: invalid\n\n${indent(output, 6)}\n`));
   log(`**OpenSpec gate ${passed ? 'passed' : 'failed'}:** strict validation of the changes in this PR.\n\n${details.join('\n')}`);
   return passed ? 0 : 1;
 }
@@ -100,7 +100,7 @@ export function installCli(version, cwd) {
 }
 
 const bullets = (paths) => paths.map((path) => `- ${JSON.stringify(path)}`).join('\n');
-const indent = (text) => text.replace(/^/gm, '    ');
+const indent = (text, width = 4) => text.replace(/^/gm, ' '.repeat(width));
 const patterns = (text = '') => text.split('\n').map((line) => line.trim()).filter(Boolean);
 
 async function main(env) {

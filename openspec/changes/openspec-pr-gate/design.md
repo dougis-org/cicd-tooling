@@ -33,8 +33,8 @@
 - Chosen: sync, archive, Dependabot, exempt files, active change, fail.
 - Details the proposal leaves open:
   - Sync: the PR author must be `cicd-submodule-sync[bot]`. The login is an input with that default.
-  - Archive: every path is under `openspec/changes/` or `openspec/specs/`, and at least one file is added under `openspec/changes/archive/`.
-  - Dependabot: every commit has author `dependabot[bot]` and a verified signature, because an unsigned author name can be forged. The committer must be GitHub or Dependabot, because a person can sign a commit that names another author. If the PR has more than 100 commits, or GitHub cannot be read, the rule does not match and the rest apply.
+  - Archive: every path is under `openspec/changes/` or `openspec/specs/`, at least one file is added under `openspec/changes/archive/`, and no active change is added to or edited. If one is, the active-change rule applies, so archiving cannot skip its validation.
+  - Dependabot: every commit has author `dependabot[bot]` and a verified signature, because an unsigned author name can be forged. The committer must be GitHub or Dependabot, because a person can sign a commit that names another author. The newest listed commit must be the checked-out PR head, so a push during the run cannot slip in unchecked. If the PR has more than 100 commits, or GitHub cannot be read, the rule does not match and the rest apply.
   - Active change: every active change the PR adds to or edits must validate. A PR that only deletes files from a change does not count as carrying it.
 - Proposal element addressed: gate rules 1 to 6.
 - Requirements and testability: one table-driven test per rule. Scenarios: all in `openspec-pr-gate`.

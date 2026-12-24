@@ -13,6 +13,7 @@ export function githubClient({ token, baseUrl = 'https://api.github.com', fetch 
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${token}`,
         'x-github-api-version': '2022-11-28',
+        ...(body && { 'content-type': 'application/json' }),
       },
       body: body && JSON.stringify(body),
     });

@@ -55,9 +55,13 @@ export async function syncIssue({ github, repo, stale, staleDays, log }) {
   }
 }
 
+export function parseStaleDays(value = '') {
+  if (!/^\d+$/.test(value)) throw new Error('stale-days must be a whole number, 0 or more.');
+  return Number(value);
+}
+
 async function main(env) {
-  const staleDays = Number(env.STALE_DAYS);
-  if (!Number.isInteger(staleDays) || staleDays < 0) throw new Error('stale-days must be a whole number, 0 or more.');
+  const staleDays = parseStaleDays(env.STALE_DAYS);
   const lines = [];
   try {
     const stale = findStaleChanges({ cwd: env.GITHUB_WORKSPACE, staleDays });

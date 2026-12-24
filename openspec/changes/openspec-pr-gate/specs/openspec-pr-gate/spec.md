@@ -140,6 +140,12 @@ The gate SHALL pass sync PRs opened by the sync App that change only the submodu
 - **When** the gate runs
 - **Then** it passes
 
+#### Scenario: Archive PR that also edits an active change
+
+- **Given** an archive PR that also adds or edits files in another active change
+- **When** the gate runs
+- **Then** it validates that active change
+
 #### Scenario: Archive PR that also edits code
 
 - **Given** an archive PR that also edits `src/app.ts`

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { changedFiles, installCli, isDependabotOnly, runGate } from '../.github/actions/openspec-gate/gate.mjs';
+import { printReport } from '../.github/actions/lib/common.mjs';
 import { mergedPr } from './helpers.mjs';
 
 const CLI_VERSION = '2.3.0';
@@ -24,7 +25,9 @@ const change = (name, extra = {}) => ({
 });
 const valid = (name) => change(name, { [`openspec/changes/${name}/specs/greeting/spec.md`]: SPEC });
 
-const commit = (author, committer = 'web-flow', verified = true) => ({
+const HEAD_SHA = 'f'.repeat(40);
+const commit = (author, committer = 'web-flow', verified = true, sha = HEAD_SHA) => ({
+  sha,
   author: author && { login: author }, committer: { login: committer }, commit: { verification: { verified } },
 });
 
@@ -61,7 +64,7 @@ test('T24 real CLI errors are shown for an invalid change', { timeout: 120_000 }
   const repo = mergedPr(BASE, ({ write }) => write({ 'src/app.ts': 'b', ...change('no-delta') }));
   const { code, output } = await gate(repo, { installCli });
   assert.equal(code, 1);
-  assert.match(output, /at least one delta/);
+  assert.match(output, /^ {6}.*at least one delta/m);
 });
 
 test('T25 every change is validated and the invalid one is named', async () => {
@@ -109,6 +112,23 @@ test('T29 shell syntax, spaces and newlines in names are not executed', async ()
   assert.doesNotMatch(output, /^::error::x/m);
 });
 
+test('T29 a missing change lists unsafe file names on one line each', async () => {
+  const repo = mergedPr(BASE, ({ write }) => write({ 'src/$(touch pwned)\n::error::x.ts': 'b' }));
+  const { code, output } = await gate(repo);
+  assert.equal(code, 1);
+  assert.equal(existsSync(join(repo.dir, 'pwned')), false);
+  assert.match(output, /^- "src\/\$\(touch pwned\)\\n::error::x\.ts"$/m);
+});
+
+test('T29 the report is printed with workflow commands turned off', (t) => {
+  const printed = t.mock.method(console, 'log', () => {});
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  delete process.env.GITHUB_STEP_SUMMARY;
+  printReport('::error::x');
+  if (summary !== undefined) process.env.GITHUB_STEP_SUMMARY = summary;
+  assert.match(printed.mock.calls[0].arguments[0], /^::stop-commands::([\w-]+)\n::error::x\n::\1::$/);
+});
+
 test('T29 a project .npmrc in the PR is not used', { timeout: 120_000 }, async () => {
   const repo = mergedPr(BASE, ({ write }) => write({ 'src/app.ts': 'b', '.npmrc': 'registry=http://127.0.0.1:9/\n', ...valid('add-x') }));
   assert.equal((await gate(repo, { installCli })).code, 0);
@@ -140,11 +160,12 @@ for (const [name, commits, listCommits, expected] of [
   ['T20 unverified commit', 1, async () => [commit(BOT, 'web-flow', false)], false],
   ['T20 Dependabot author signed by a person', 1, async () => [commit(BOT, 'dougis')], false],
   ['T20 over 100 commits', 101, async () => Array(100).fill(commit(BOT)), false],
+  ['T20 pushed to after the checkout', 1, async () => [commit(BOT, 'web-flow', true, 'e'.repeat(40))], false],
   ['T20 API error', 1, async () => { throw new Error('502'); }, false],
 ]) {
   test(name, async () => {
     const pullRequest = { number: 1, user: { login: BOT }, commits };
-    assert.equal(await isDependabotOnly(pullRequest, listCommits, () => {}), expected);
+    assert.equal(await isDependabotOnly({ pullRequest, headSha: HEAD_SHA, listCommits, log: () => {} }), expected);
   });
 }
 

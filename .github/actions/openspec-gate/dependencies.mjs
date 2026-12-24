@@ -5,6 +5,7 @@ const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies'
 const DOCKERFILE = /^Dockerfile(\..+)?$|\.Dockerfile$/;
 const COMPOSE = /^(docker-)?compose.*\.ya?ml$/;
 const FROM = /^(\s*FROM\s+(?:--\S+\s+)*)(\S+)(.*)$/i;
+const STAGE = /^\s*FROM\s.*\sAS\s+(\S+)\s*$/i;
 const ARG = /^(\s*ARG\s+(\w+)=)(["']?)[\w.:@-]+\3\s*$/i;
 const COMPOSE_IMAGE = /^(\s*(?:-\s+)?image:\s*)(["']?)([^\s"'#]+)\2(.*)$/;
 
@@ -35,19 +36,23 @@ function withoutDependencies(text) {
 }
 
 function withoutComposeTags(text) {
-  return text.split('\n').map((line) => line.replace(COMPOSE_IMAGE, (_, start, quote, image, end) => `${start}${quote}${splitImage(image).name}${quote}${end}`));
+  return text.split(/\r?\n/).map((line) => line.replace(COMPOSE_IMAGE, (_, start, quote, image, end) => `${start}${quote}${splitImage(image).name}${quote}${end}`));
 }
 
 function withoutBaseImageTags(text) {
-  const lines = text.split('\n');
+  const lines = text.split(/\r?\n/);
   const images = lines.flatMap((line) => FROM.exec(line)?.[2] ?? []).map(splitImage);
   const tagArgs = variablesIn(images.map((image) => image.tag));
   const nameArgs = variablesIn(images.map((image) => image.name));
+  const stages = new Set(lines.flatMap((line) => STAGE.exec(line)?.[1].toLowerCase() ?? []));
   const firstFrom = lines.findIndex((line) => FROM.test(line));
   return lines.map((line, index) => {
     const arg = index < firstFrom && ARG.exec(line);
     if (arg && tagArgs.has(arg[2]) && !nameArgs.has(arg[2])) return arg[1];
-    return line.replace(FROM, (_, start, image, end) => `${start}${splitImage(image).name}${end}`);
+    return line.replace(FROM, (match, start, image, end) => {
+      const { name } = splitImage(image);
+      return stages.has(name.toLowerCase()) ? match : `${start}${name}${end}`;
+    });
   });
 }
 

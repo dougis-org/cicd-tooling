@@ -33,7 +33,8 @@ export function decide(pr) {
 function isArchive(files) {
   return (
     files.every(({ path }) => /^openspec\/(changes|specs)\//.test(path)) &&
-    files.some(({ status, path }) => status === 'A' && path.startsWith(ARCHIVE))
+    files.some(({ status, path }) => status === 'A' && path.startsWith(ARCHIVE)) &&
+    activeChanges(files).length === 0
   );
 }
 

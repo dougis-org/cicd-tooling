@@ -89,7 +89,8 @@ The first rule that matches decides:
 
 1. **Sync PR:** opened by the sync App and changes only the submodule path. Passes.
 2. **Archive PR:** changes only `openspec/changes/` and `openspec/specs/`, and adds files
-   under `openspec/changes/archive/`. Passes.
+   under `openspec/changes/archive/`. Passes, unless it also adds to or edits an
+   active change, which rule 5 then validates.
 3. **Dependabot PR:** every commit is a verified Dependabot commit. Passes. If anyone
    else pushes to the branch, or it has over 100 commits, the next rules apply.
 4. **Only exempt files,** in any mix. Passes. Exempt files are:

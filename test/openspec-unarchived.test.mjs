@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { MARKER, findStaleChanges, issueBody, syncIssue } from '../.github/actions/openspec-unarchived/report.mjs';
+import { MARKER, findStaleChanges, issueBody, parseStaleDays, syncIssue } from '../.github/actions/openspec-unarchived/report.mjs';
 import { githubClient } from '../.github/actions/lib/common.mjs';
 import { tempRepo } from './helpers.mjs';
 
@@ -36,6 +39,20 @@ test('a repo without openspec/ fails', () => {
   const repo = tempRepo();
   repo.commit({ 'a.txt': 'x' });
   assert.throws(() => findStaleChanges({ cwd: repo.dir, staleDays: 7, now: NOW }), /openspec/);
+});
+
+test('a shallow clone fails', () => {
+  const repo = tempRepo();
+  repo.commit({ 'openspec/config.yaml': '1' });
+  repo.commit({ 'openspec/config.yaml': '2' });
+  const clone = mkdtempSync(join(tmpdir(), 'openspec-shallow-'));
+  execFileSync('git', ['clone', '-q', '--depth', '1', `file://${repo.dir}`, clone]);
+  assert.throws(() => findStaleChanges({ cwd: clone, staleDays: 7, now: NOW }), /fetch-depth 0/);
+});
+
+test('stale-days must be a whole number', () => {
+  assert.equal(parseStaleDays('7'), 7);
+  for (const value of [undefined, '', ' ', '-1', '1.5', 'x']) assert.throws(() => parseStaleDays(value), /whole number/);
 });
 
 function fakeGithub(issues) {
@@ -105,4 +122,11 @@ test('the client follows pages and reports the HTTP status', async () => {
   assert.equal((await githubClient({ token: 't', fetch: fetchPages }).paginate('/x?state=open')).length, 101);
   const fetchError = async () => ({ ok: false, status: 403, text: async () => 'no' });
   await assert.rejects(githubClient({ token: 't', fetch: fetchError }).request('GET', '/x'), { status: 403 });
+});
+
+test('the client sends JSON bodies with a JSON content type', async () => {
+  const sent = [];
+  const fetch = async (_, options) => { sent.push(options); return { ok: true, status: 200, json: async () => ({}) }; };
+  await githubClient({ token: 't', fetch }).request('POST', '/x', { a: 1 });
+  assert.equal(sent[0].headers['content-type'], 'application/json');
 });
