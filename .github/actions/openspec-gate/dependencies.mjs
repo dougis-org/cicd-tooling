@@ -7,6 +7,7 @@ const COMPOSE = /^(docker-)?compose.*\.ya?ml$/;
 const FROM = /^(\s*FROM\s+(?:--\S+\s+)*)(\S+)(.*)$/i;
 const STAGE = /^\s*FROM\s.*\sAS\s+(\S+)\s*$/i;
 const ARG = /^(\s*ARG\s+(\w+)=)(["']?)[\w.:@-]+\3\s*$/i;
+const INHERITED_ARG = /^\s*ARG\s+(\w+)\s*$/i;
 const COMPOSE_IMAGE = /^(\s*(?:-\s+)?image:\s*)(["']?)([^\s"'#]+)\2(.*)$/;
 
 export function isDependencyUpdate(file, read) {
@@ -32,7 +33,7 @@ function normalizerFor(name) {
 function withoutDependencies(text) {
   const manifest = JSON.parse(text);
   for (const field of DEPENDENCY_FIELDS) delete manifest?.[field];
-  return manifest;
+  return JSON.stringify(manifest); // Key order matters in `exports`.
 }
 
 function withoutComposeTags(text) {
@@ -44,15 +45,18 @@ function withoutBaseImageTags(text) {
   const images = lines.flatMap((line) => FROM.exec(line)?.[2] ?? []).map(splitImage);
   const tagArgs = variablesIn(images.map((image) => image.tag));
   const nameArgs = variablesIn(images.map((image) => image.name));
-  const stages = new Set(lines.flatMap((line) => STAGE.exec(line)?.[1].toLowerCase() ?? []));
   const firstFrom = lines.findIndex((line) => FROM.test(line));
+  const inheritedArgs = new Set(lines.slice(firstFrom + 1).flatMap((line) => INHERITED_ARG.exec(line)?.[1] ?? []));
+  const stages = new Set();
   return lines.map((line, index) => {
     const arg = index < firstFrom && ARG.exec(line);
-    if (arg && tagArgs.has(arg[2]) && !nameArgs.has(arg[2])) return arg[1];
-    return line.replace(FROM, (match, start, image, end) => {
-      const { name } = splitImage(image);
-      return stages.has(name.toLowerCase()) ? match : `${start}${name}${end}`;
-    });
+    if (arg && tagArgs.has(arg[2]) && !nameArgs.has(arg[2]) && !inheritedArgs.has(arg[2])) return arg[1];
+    const from = FROM.exec(line);
+    if (!from) return line;
+    const { name } = splitImage(from[2]);
+    const isStage = stages.has(name.toLowerCase());
+    stages.add(STAGE.exec(line)?.[1].toLowerCase());
+    return isStage ? line : `${from[1]}${name}${from[3]}`;
   });
 }
 
@@ -62,10 +66,9 @@ function variablesIn(texts) {
 
 // A colon before the last slash is a registry port, and one inside `${...}` is a default value.
 function splitImage(image) {
+  const masked = image.replace(/\$\{[^}]*\}/g, (variable) => '_'.repeat(variable.length));
   const separator = /[:@]/g;
-  separator.lastIndex = image.lastIndexOf('/') + 1;
-  const index = separator.exec(image)?.index ?? image.length;
-  const name = image.slice(0, index);
-  const insideVariable = name.lastIndexOf('${') > name.lastIndexOf('}');
-  return insideVariable ? { name: image, tag: '' } : { name, tag: image.slice(index) };
+  separator.lastIndex = masked.lastIndexOf('/') + 1;
+  const index = separator.exec(masked)?.index ?? image.length;
+  return { name: image.slice(0, index), tag: image.slice(index) };
 }

@@ -101,7 +101,7 @@ The first rule that matches decides:
    - **Dependencies:** `package-lock.json`; `package.json` when only `dependencies`,
      `devDependencies`, `peerDependencies`, `optionalDependencies` or `overrides`
      change; Dockerfiles and compose files when only image tags or digests change. An
-     `ARG` default that a `FROM` line uses as its tag counts as an image tag.
+     `ARG` default that only `FROM` lines use, as a tag, counts as an image tag.
 5. **Adds or edits `openspec/changes/<name>/`:** each such change must pass
    `openspec validate <name> --strict`.
 6. **Anything else** fails, and the job summary lists the files.

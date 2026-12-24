@@ -49,7 +49,7 @@
 ### Decision 5: Dependency updates are decided by content
 
 - `package.json`: parse the old and new versions, remove the five dependency fields from both, and compare the rest. Any difference, a new or deleted file, or invalid JSON means it is not a dependency update.
-- Images: in `Dockerfile`, `Dockerfile.*`, `*.Dockerfile`, `compose*.yml|yaml` and `docker-compose*.yml|yaml`, remove the tag and digest from `FROM` and `image:` lines in both versions and compare the rest. Changing the image name is not a version bump. `ARG` defaults used as a `FROM` tag are treated the same way, because session-combat pins Node with `ARG NODE_VERSION`.
+- Images: in `Dockerfile`, `Dockerfile.*`, `*.Dockerfile`, `compose*.yml|yaml` and `docker-compose*.yml|yaml`, remove the tag and digest from `FROM` and `image:` lines in both versions and compare the rest. Changing the image name is not a version bump. `ARG` defaults used as a `FROM` tag are treated the same way, because session-combat pins Node with `ARG NODE_VERSION`, unless a stage redeclares the `ARG` without a default and so inherits it.
 - Proposal element addressed: dependency-only exemption.
 - Requirements and testability: scenarios "Dependency versions only", "Script changed in package.json", "Image tag bump", "Image tag held in an ARG", "Image replaced".
 
