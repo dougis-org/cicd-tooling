@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Update the report issue
-        uses: dougis-org/cicd-tooling/.github/actions/openspec-unarchived@main
+        uses: dougis-org/cicd-tooling/.github/actions/openspec-unarchived@sandbox/openspec-base
         with:
           github-token: ${{ github.token }}
           stale-days: ${{ inputs.stale-days }}

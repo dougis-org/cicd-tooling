@@ -1,0 +1,10 @@
+name: OpenSpec
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  openspec:
+    uses: ./.github/workflows/openspec-gate.yml

@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
 
       - name: Check for an OpenSpec change
-        uses: dougis-org/cicd-tooling/.github/actions/openspec-gate@main
+        uses: dougis-org/cicd-tooling/.github/actions/openspec-gate@sandbox/openspec-base
         with:
           github-token: ${{ github.token }}
           openspec-version: ${{ inputs.openspec-version }}
