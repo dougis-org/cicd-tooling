@@ -11,7 +11,7 @@ Strict TDD per task: failing test first, minimal code to pass, refactor. Map eac
 
 ### Repo test workflow and file classification
 
-- [ ] T1 (task 1, supports all gate scenarios): a failing test or a lint error fails the job
+- [x] T1 (task 1, supports all gate scenarios): a failing test or a lint error fails the job
 - [x] T2 (task 2, scenario: Mixed exempt files): test, CI, docs and lockfile paths together pass
 - [x] T3 (task 2, scenario: Mixed exempt and application files): only the application file is listed
 - [x] T4 (task 2, scenario: Code moved into a docs folder): the old path is listed

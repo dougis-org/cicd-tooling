@@ -18,7 +18,7 @@ Ownership: Implementer: assigned agent | Reviewer(s): repo owner | Required appr
 One item per task: state how completion is verified and which `tests.md` cases it satisfies. Write the failing test first.
 
 - [x] Mark issue in-progress (apply skill, "Issue lifecycle")
-- [ ] 1. Add `.github/workflows/test.yml`, which runs `node --test` and `actionlint` on PRs to this repo — verify: a deliberately failing test fails the job, then remove it; tests: T1
+- [x] 1. Add `.github/workflows/test.yml`, which runs `node --test` and `actionlint` on PRs to this repo — verify: a deliberately failing test fails the job, then remove it; tests: T1
 - [x] 2. Add `.github/actions/openspec-gate/`: list changed files from the merge commit and classify test, CI and docs files, including the extra-pattern inputs — verify: `node --test`; tests: T2 to T7
 - [x] 3. Add dependency classification by content for `package.json`, `package-lock.json`, Dockerfiles and compose files — verify: `node --test`; tests: T8 to T14
 - [x] 4. Add the sync, archive, Dependabot and active-change rules in the design's order — verify: `node --test`; tests: T15 to T22, T47
@@ -40,12 +40,12 @@ Reuse existing project code before writing new logic.
 ## Validation
 
 - [x] Run `node --test`, `actionlint` and `openspec validate openspec-pr-gate --strict`. All must pass before any push.
-- [ ] All tasks above marked complete
+- [x] All tasks above marked complete
 
 ## PR and Merge
 
-- [ ] Commit, push, open PR to `main` with `TOOLS-14` in the title
-- [ ] Mark issue in-review
+- [x] Commit, push, open PR to `main` with `TOOLS-14` in the title
+- [x] Mark issue in-review
 - [ ] Run the apply skill's PR triage loop (at most two fix iterations, then escalate)
 - [ ] Enable auto-merge (never `--admin`) only after the triage loop is clean and the owner has approved the merge, then watch until `MERGED`
 - [ ] Open one caller PR each in cookbook-tanstack, job-tracker and session-combat, adding both caller workflows — verify: the gate reports a pass on each caller PR (CI-only); tests: T46
