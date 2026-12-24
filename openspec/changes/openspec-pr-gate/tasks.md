@@ -10,7 +10,7 @@ Ownership: Implementer: assigned agent | Reviewer(s): repo owner | Required appr
 
 ## Preflight
 
-- [ ] Verify `pr-review-toolkit:review-pr` is available; if not, halt, tell the user the plugin is required with install guidance, and wait for confirmation
+- [ ] Confirm a separate Devin review session can be started. The owner approved it on 2026-12-24 in place of `pr-review-toolkit:review-pr` until TOOLS-10 and TOOLS-7 are built. If it cannot start, halt and tell the owner.
 - [ ] Install `actionlint` locally and confirm `actionlint --version` runs
 
 ## Execution
