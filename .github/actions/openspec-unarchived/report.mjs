@@ -12,7 +12,7 @@ export function findStaleChanges({ cwd, staleDays, now = Date.now() }) {
   return git(cwd, 'ls-tree', '-d', '--name-only', '-z', 'HEAD', 'openspec/changes/')
     .split('\0')
     .filter((path) => path && path !== 'openspec/changes/archive')
-    .map((path) => ({ path, changedAt: Number(git(cwd, 'log', '-1', '--format=%ct', 'HEAD', '--', `:(literal)${path}`)) * 1000 }))
+    .map((path) => ({ path, changedAt: Number(git(cwd, 'log', '-1', '--first-parent', '--format=%ct', 'HEAD', '--', `:(literal)${path}`)) * 1000 }))
     .filter(({ changedAt }) => now - changedAt >= staleDays * DAY_MS)
     .map(({ path, changedAt }) => ({ name: path.slice('openspec/changes/'.length), lastChanged: new Date(changedAt).toISOString().slice(0, 10) }));
 }

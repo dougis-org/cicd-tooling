@@ -35,6 +35,16 @@ test('T31 the last commit that touched the change counts', () => {
   assert.deepEqual(findStaleChanges({ cwd: repo.dir, staleDays: 7, now: NOW }), [{ name: 'a', lastChanged: daysAgo(10).slice(0, 10) }]);
 });
 
+test('T32 a change counts from when it was merged, not when it was written', () => {
+  const repo = tempRepo();
+  repo.commit({ 'openspec/config.yaml': '' }, daysAgo(40));
+  repo.git(['switch', '-qc', 'pr']);
+  repo.commit({ 'openspec/changes/a/tasks.md': 'x' }, daysAgo(30));
+  repo.git(['switch', '-q', 'main']);
+  repo.git(['merge', '-q', '--no-ff', '-m', 'merge', 'pr'], { GIT_AUTHOR_DATE: daysAgo(1), GIT_COMMITTER_DATE: daysAgo(1) });
+  assert.deepEqual(findStaleChanges({ cwd: repo.dir, staleDays: 7, now: NOW }), []);
+});
+
 test('a repo without openspec/ fails', () => {
   const repo = tempRepo();
   repo.commit({ 'a.txt': 'x' });
