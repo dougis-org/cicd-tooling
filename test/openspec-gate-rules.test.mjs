@@ -32,6 +32,7 @@ const CASES = [
   ['T5 docs folder inside the app', [M('app/docs/page.tsx'), M('src/e2e/a.ts')], 'missing-change', ['app/docs/page.tsx']],
   ['T6 main spec edited directly', [M('openspec/specs/x/spec.md')], 'missing-change', ['openspec/specs/x/spec.md'], { extraPatterns: { docs: ['openspec/**', '**'] } }],
   ['T7 caller adds a pattern', [M('vitest.config.ts')], 'exempt-files', [], { extraPatterns: { test: ['vitest.config.ts'] } }],
+  ['T7 * and ? stay in one folder', [M('cfg/a.ts'), M('cfg/x/b.ts'), M('v1'), M('v/')], 'missing-change', ['cfg/x/b.ts', 'v/'], { extraPatterns: { ci: ['cfg/*.ts', 'v?'] } }],
   ['T7 extra pattern leaves other files alone', [M('vitest.config.ts'), M('src/vitest.config.ts')], 'missing-change', ['src/vitest.config.ts'], { extraPatterns: { test: ['vitest.config.ts'] } }],
 
   // package.json

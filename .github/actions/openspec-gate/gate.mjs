@@ -9,12 +9,12 @@ import { DEPENDABOT, decide } from './rules.mjs';
 const SAFE_CHANGE_NAME = /^[A-Za-z0-9][\w.-]*$/;
 const MAX_DEPENDABOT_COMMITS = 100;
 
-const PASS_MESSAGES = {
-  sync: () => 'automated `openspec-shared` sync PR.',
-  archive: () => 'archive PR.',
-  dependabot: () => 'Dependabot PR with only Dependabot commits.',
-  'exempt-files': ({ categories }) => `only exempt files (${categories.join(', ') || 'none changed'}).`,
-};
+const PASS_MESSAGES = new Map([
+  ['sync', () => 'automated `openspec-shared` sync PR.'],
+  ['archive', () => 'archive PR.'],
+  ['dependabot', () => 'Dependabot PR with only Dependabot commits.'],
+  ['exempt-files', ({ categories }) => `only exempt files (${categories.join(', ') || 'none changed'}).`],
+]);
 
 export async function runGate({ cwd, pullRequest, listCommits, installCli, settings, log }) {
   try {
@@ -27,7 +27,7 @@ export async function runGate({ cwd, pullRequest, listCommits, installCli, setti
     });
     if (result.rule === 'active-change') return validateChanges({ cwd, changes: result.changes, installCli, settings, log });
     if (result.rule === 'missing-change') return reportMissingChange(result.needsChange, log);
-    log(`**OpenSpec gate passed:** ${PASS_MESSAGES[result.rule](result)}`);
+    log(`**OpenSpec gate passed:** ${PASS_MESSAGES.get(result.rule)(result)}`);
     return 0;
   } catch (error) {
     log(`**OpenSpec gate failed:** setup failure, not a problem with this PR's content. Re-run the job.\n\n${indent(error.message)}`);

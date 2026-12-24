@@ -41,7 +41,7 @@ function isArchive(files) {
 function categoryOf(file, { extraPatterns, read }) {
   if (file.path.startsWith('openspec/')) return null;
   const matches = (category) =>
-    [...DEFAULT_PATTERNS[category], ...(extraPatterns[category] ?? [])].some((glob) => globToRegExp(glob).test(file.path));
+    [...DEFAULT_PATTERNS[category], ...(extraPatterns[category] ?? [])].some((glob) => matchesGlob(file.path, glob));
   const category = Object.keys(DEFAULT_PATTERNS).find(matches);
   return category ?? (isDependencyUpdate(file, read) ? 'dependency' : null);
 }
@@ -53,9 +53,16 @@ function activeChanges(files) {
   return [...new Set(names)].sort();
 }
 
-const GLOB_TOKENS = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' };
+// `**/` matches any folders, `**` anything, `*` anything within a folder and `?` one character.
+function matchesGlob(path, glob) {
+  if (glob === '') return path === '';
+  if (glob.startsWith('**/')) return suffixes(path).some((rest, i) => (i === 0 || path[i - 1] === '/') && matchesGlob(rest, glob.slice(3)));
+  if (glob.startsWith('**')) return suffixes(path).some((rest) => matchesGlob(rest, glob.slice(2)));
+  if (glob[0] === '*') return suffixes(path, path.indexOf('/')).some((rest) => matchesGlob(rest, glob.slice(1)));
+  const matchesFirst = glob[0] === '?' ? path !== '' && path[0] !== '/' : path[0] === glob[0];
+  return matchesFirst && matchesGlob(path.slice(1), glob.slice(1));
+}
 
-function globToRegExp(glob) {
-  const source = glob.replace(/\*\*\/|\*\*|[*?]|[\\^$+.()|[\]{}]/g, (token) => GLOB_TOKENS[token] ?? `\\${token}`);
-  return new RegExp(`^${source}$`, 's');
+function suffixes(path, last = -1) {
+  return Array.from({ length: (last < 0 ? path.length : last) + 1 }, (_, i) => path.slice(i));
 }
