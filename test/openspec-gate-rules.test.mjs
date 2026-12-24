@@ -66,6 +66,7 @@ const CASES = [
   ['T13 ARG not used by FROM', [M('Dockerfile', 'ARG A=1\nFROM node:24\n', 'ARG A=2\nFROM node:24\n')], 'missing-change', ['Dockerfile']],
   ['T13 same ARG redeclared in a stage', [M('Dockerfile', dockerfile('24', 'node', 'ARG NODE_VERSION=1\n'), dockerfile('24', 'node', 'ARG NODE_VERSION=2\n'))], 'missing-change', ['Dockerfile']],
   ['T13 ARG also inherited by a stage', [M('Dockerfile', dockerfile('24', 'node', 'ARG NODE_VERSION\n'), dockerfile('26', 'node', 'ARG NODE_VERSION\n'))], 'missing-change', ['Dockerfile']],
+  ['T14 image path in a variable default after a port replaced', [M('Dockerfile', 'FROM reg:5000${P:-/team/app}:1\n', 'FROM reg:5000${P:-/team/other}:1\n')], 'missing-change', ['Dockerfile']],
   ['T14 compose image replaced', [M('docker-compose.yml', 'image: mongo:8\n', 'image: postgres:18\n')], 'missing-change', ['docker-compose.yml']],
   ['T14 build stage replaced by an image', [M('Dockerfile', 'FROM node:24 AS base\nFROM base AS prod\n', 'FROM node:24 AS base\nFROM base:latest AS prod\n')], 'missing-change', ['Dockerfile']],
   ['T14 registry replaced', [M('Dockerfile', 'FROM a.example:5000/node:24\n', 'FROM b.example:5000/node:24\n')], 'missing-change', ['Dockerfile']],

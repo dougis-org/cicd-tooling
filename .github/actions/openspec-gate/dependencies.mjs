@@ -66,7 +66,7 @@ function variablesIn(texts) {
 
 // A colon before the last slash is a registry port, and one inside `${...}` is a default value.
 function splitImage(image) {
-  const masked = image.replace(/\$\{[^}]*\}/g, (variable) => '_'.repeat(variable.length));
+  const masked = image.replace(/\$\{[^}]*\}/g, (variable) => variable.replace(/[^/]/g, '_'));
   const separator = /[:@]/g;
   separator.lastIndex = masked.lastIndexOf('/') + 1;
   const index = separator.exec(masked)?.index ?? image.length;
