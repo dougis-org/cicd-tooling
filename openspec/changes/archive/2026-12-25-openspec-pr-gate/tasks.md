@@ -46,16 +46,16 @@ Reuse existing project code before writing new logic.
 
 - [x] Commit, push, open PR to `main` with `TOOLS-14` in the title
 - [x] Mark issue in-review
-- [ ] Run the apply skill's PR triage loop (at most two fix iterations, then escalate)
-- [ ] Enable auto-merge (never `--admin`) only after the triage loop is clean and the owner has approved the merge, then watch until `MERGED`
-- [ ] Open one caller PR each in cookbook-tanstack, job-tracker and session-combat, adding both caller workflows — verify: the gate reports a pass on each caller PR (CI-only); tests: T46
-- [ ] Apply is complete only when this PR and the three caller PRs are merged with every required CI check passing. Fix failures in code; never waive, lower, skip, or disable a check.
+- [x] Run the apply skill's PR triage loop (at most two fix iterations, then escalate)
+- [x] Enable auto-merge (never `--admin`) only after the triage loop is clean and the owner has approved the merge, then watch until `MERGED`
+- [x] Open one caller PR each in cookbook-tanstack, job-tracker and session-combat, adding both caller workflows — verify: the gate reports a pass on each caller PR (CI-only); tests: T46
+- [x] Apply is complete only when this PR and the three caller PRs are merged with every required CI check passing. Fix failures in code; never waive, lower, skip, or disable a check.
 
 Blocking: CI failure, security finding, or unresolved review comment -> fix -> validate locally -> push -> re-check.
 
 ## Post-Merge
 
-- [ ] Run `/opsx:archive` (spec sync, single-commit archive via doc-branch PR, worktree removal, branch prune)
+- [x] Run `/opsx:archive` (spec sync, single-commit archive via doc-branch PR, worktree removal, branch prune)
 
 ## Workflow follow-up
 
