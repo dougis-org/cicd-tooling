@@ -3,6 +3,10 @@ name: OpenSpec gate
 on:
   workflow_call:
     inputs:
+      runner:
+        description: Linux runner label for the gate job
+        type: string
+        default: ubuntu-latest
       openspec-version:
         description: Exact version of the OpenSpec CLI
         type: string
@@ -39,7 +43,7 @@ permissions:
 jobs:
   gate:
     name: gate
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     steps:
       - name: Check out the PR merge commit

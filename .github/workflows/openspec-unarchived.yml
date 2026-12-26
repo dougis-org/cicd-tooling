@@ -3,6 +3,10 @@ name: OpenSpec unarchived report
 on:
   workflow_call:
     inputs:
+      runner:
+        description: Linux runner label for the report job
+        type: string
+        default: ubuntu-latest
       stale-days:
         description: Days without a commit before a change is listed
         type: number
@@ -15,7 +19,7 @@ permissions:
 jobs:
   report:
     name: report
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     concurrency: openspec-unarchived-report
     steps:

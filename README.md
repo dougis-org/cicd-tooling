@@ -115,6 +115,7 @@ needs a change, with `skip_specs: true` in its `.openspec.yaml`.
 
 | Name | Default | Description |
 | --- | --- | --- |
+| `runner` | `ubuntu-latest` | Linux runner label for the gate job. |
 | `openspec-version` | `2.3.0` | Exact CLI version. Keep it in line with `openspec-shared`. |
 | `sync-app-login` | `cicd-submodule-sync[bot]` | App that opens sync PRs. |
 | `submodule-path` | `.github/openspec-shared` | Submodule path from the repo root. |
@@ -137,6 +138,8 @@ jobs:
   openspec:
     uses: dougis-org/cicd-tooling/.github/workflows/openspec-gate.yml@main
 ```
+
+To override the runner, pass `with: { runner: ubicloud-standard-2 }` on the caller job.
 
 Do not add path or branch filters: a skipped required check leaves the PR waiting. Keep
 `edited`, because changing a PR's base branch changes its diff.
@@ -169,6 +172,9 @@ jobs:
   report:
     uses: dougis-org/cicd-tooling/.github/workflows/openspec-unarchived.yml@main
 ```
+
+The report defaults to `ubuntu-latest`. To select another Linux runner, pass
+`with: { runner: ubicloud-standard-2 }` on the caller job.
 
 GitHub turns off scheduled workflows in public repos after 60 days without activity. Run
 the workflow by hand or re-enable it if that happens.
