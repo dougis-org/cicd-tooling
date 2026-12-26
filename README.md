@@ -172,3 +172,42 @@ jobs:
 
 GitHub turns off scheduled workflows in public repos after 60 days without activity. Run
 the workflow by hand or re-enable it if that happens.
+
+## agent-attribution-check
+
+Reusable workflow `.github/workflows/agent-attribution-check.yml`. It warns when a pull
+request lacks the markers that identify which agent harness wrote it. It never fails the
+job: findings are warning annotations and a job summary.
+
+### Checks
+
+- **Branch:** `<cc|oc|ag|devin>/<lowercase-jira-key>-<slug>`, or
+  `<cc|oc|ag|devin>/no-ticket-<slug>`.
+- **Commits:** each has an `Agent: <claude-code|opencode|antigravity|devin>` trailer.
+
+Merge commits and commits authored by Dependabot are not checked, and a Dependabot PR's
+branch name is not checked. The `chore/sync-openspec-shared` PR opened by the sync App is
+skipped.
+
+### Inputs
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `sync-app-login` | `cicd-submodule-sync[bot]` | App that opens sync PRs. |
+
+### Caller template
+
+```yaml
+name: Agent attribution
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  attribution:
+    uses: dougis-org/cicd-tooling/.github/workflows/agent-attribution-check.yml@main
+```
