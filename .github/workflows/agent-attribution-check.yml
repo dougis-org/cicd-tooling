@@ -1,0 +1,29 @@
+name: Agent Attribution Check
+
+on:
+  workflow_call:
+    inputs:
+      sync-app-login:
+        description: Login of the App that opens openspec-shared sync PRs
+        type: string
+        default: cicd-submodule-sync[bot]
+
+permissions:
+  contents: read
+
+jobs:
+  check-attribution:
+    name: check-attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out PR commits
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check branch prefix and commit Agent trailers
+        uses: dougis-org/cicd-tooling/.github/actions/agent-attribution@main
+        with:
+          sync-app-login: ${{ inputs.sync-app-login }}

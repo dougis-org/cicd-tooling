@@ -1,0 +1,16 @@
+name: Agent attribution check
+description: Warns when a pull request's branch or commits lack agent attribution
+inputs:
+  sync-app-login:
+    description: Login of the App that opens openspec-shared sync PRs
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Check attribution
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        SYNC_APP_LOGIN: ${{ inputs.sync-app-login }}
+      run: node "$ACTION_PATH/check.mjs"
