@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { git, printReport } from '../lib/common.mjs';
 
 const PREFIXES = ['cc', 'oc', 'ag', 'devin', 'codex', 'copilot'];
-const BRANCH = new RegExp(`^(${PREFIXES.join('|')})/([a-z][a-z0-9]+-[0-9]+|no-ticket)-[a-z0-9-]+$`);
+const BRANCH = /^(cc|oc|ag|devin|codex|copilot)\/([a-z][a-z0-9]+-[0-9]+|no-ticket)-[a-z0-9-]+$/;
 const AGENTS = ['claude-code', 'opencode', 'antigravity', 'devin', 'codex', 'copilot'];
 const DEPENDABOT = 'dependabot[bot]';
 const SYNC_BRANCH = 'chore/sync-openspec-shared';
