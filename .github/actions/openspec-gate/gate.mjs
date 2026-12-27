@@ -23,6 +23,7 @@ export async function runGate({ cwd, pullRequest, listCommits, installCli, setti
       files: changedFiles(cwd),
       author: pullRequest.user.login,
       headRef: pullRequest.head?.ref,
+      exists: (path) => git(cwd, 'ls-tree', 'HEAD', '--', path) !== '',
       dependabotCommitsOnly: await isDependabotOnly({ pullRequest, headSha: git(cwd, 'rev-parse', 'HEAD^2').trim(), listCommits, log }),
       read: (side, path) => git(cwd, 'show', `${side === 'before' ? 'HEAD^1' : 'HEAD'}:${path}`),
       ...settings,

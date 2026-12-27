@@ -9,11 +9,12 @@ const M = (path, before = '', after = 'x') => ({ status: 'M', path, before, afte
 const A = (path) => ({ status: 'A', path });
 const D = (path) => ({ status: 'D', path });
 
-const run = (files, { author = 'dougis', headRef = 'feature/x', extraPatterns = {}, dependabotCommitsOnly = false } = {}) =>
+const run = (files, { author = 'dougis', headRef = 'feature/x', extraPatterns = {}, dependabotCommitsOnly = false, removed = [] } = {}) =>
   decide({
     files,
     author,
     headRef,
+    exists: (path) => !removed.includes(path),
     syncAppLogin: SYNC_APP,
     submodulePath: '.github/openspec-shared',
     extraPatterns,
@@ -89,6 +90,8 @@ const CASES = [
   // Hotfix branches
   ['hotfix branch without a change', [M('src/app.ts')], 'hotfix', [], { headRef: 'hotfix/proj-1-fix' }],
   ['hotfix branch still validates a change it carries', [M('src/app.ts'), A('openspec/changes/y/proposal.md')], 'active-change', [], { headRef: 'hotfix/proj-1-fix' }],
+  ['hotfix deleting part of a change validates what is left', [M('src/app.ts'), D('openspec/changes/y/specs/x/spec.md')], 'active-change', [], { headRef: 'hotfix/x' }],
+  ['hotfix removing a whole change has nothing to validate', [M('src/app.ts'), D('openspec/changes/y/proposal.md')], 'hotfix', [], { headRef: 'hotfix/x', removed: ['openspec/changes/y'] }],
   ...['hotfix', 'hotfix-proj-1', 'Hotfix/x', 'devin/hotfix/x'].map((headRef) => [
     `branch ${headRef} is not a hotfix`, [M('src/app.ts')], 'missing-change', ['src/app.ts'], { headRef },
   ]),
