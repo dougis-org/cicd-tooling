@@ -3,6 +3,10 @@ name: Sync openspec-shared submodule
 on:
   workflow_call:
     inputs:
+      runner:
+        description: Linux runner label for the sync job
+        type: string
+        default: ubuntu-latest
       submodule-path:
         description: 'Path to the openspec-shared submodule relative to the repo root'
         required: false
@@ -34,7 +38,7 @@ env:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     # Only skip bot-actor pushes. Merging the sync PR triggers a run too, and that is
     # intentional: if upstream moved while the PR was open, the pointer comparison below
     # picks up the newer pointer; if not, it is a green no-op.

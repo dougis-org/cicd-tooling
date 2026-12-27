@@ -2,6 +2,11 @@ name: Resolve outdated PR comments
 
 on:
   workflow_call:
+    inputs:
+      runner:
+        description: Linux runner label for the resolve job
+        type: string
+        default: ubuntu-latest
 
 permissions:
   contents: write  # write needed to allow resolving review threads via GraphQL mutation
@@ -16,7 +21,7 @@ jobs:
   resolve:
     # Keep skipping draft PRs; remove this if you want drafts included
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     steps:
       - name: Checkout (shallow)
         uses: actions/checkout@v6

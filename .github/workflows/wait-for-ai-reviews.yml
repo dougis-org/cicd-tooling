@@ -2,6 +2,11 @@ name: Wait for AI reviews
 
 on:
   workflow_call:
+    inputs:
+      runner:
+        description: Linux runner label for the wait job
+        type: string
+        default: ubuntu-latest
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref || github.run_id }}
@@ -14,7 +19,7 @@ permissions:
 jobs:
   wait-for-ai-reviews:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 11
     steps:
       - name: Wait until AI reviews are complete

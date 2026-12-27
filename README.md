@@ -2,6 +2,9 @@
 
 Shared, reusable CI/CD workflows.
 
+Every reusable workflow takes an optional `runner` input, a Linux runner label that defaults to
+`ubuntu-latest`. This includes `resolve-outdated-comments` and `wait-for-ai-reviews`.
+
 ## sync-openspec-shared
 
 Reusable workflow `.github/workflows/sync-openspec-shared.yml`. It moves a
@@ -29,6 +32,7 @@ branch of the same name cannot be updated or auto-merged by this workflow.
 | Name | Kind | Required | Description |
 | --- | --- | --- | --- |
 | `submodule-path` | input | no | Submodule path from the repo root. Default `.github/openspec-shared`. |
+| `runner` | input | no | Linux runner label for the sync job. Default `ubuntu-latest`. |
 | `app-id` | secret | yes | ID of the GitHub App that pushes the branch and opens the PR. |
 | `app-private-key` | secret | yes | Private key (PEM) of that App. |
 
@@ -203,6 +207,7 @@ skipped.
 
 | Name | Default | Description |
 | --- | --- | --- |
+| `runner` | `ubuntu-latest` | Linux runner label for the attribution job. |
 | `sync-app-login` | `cicd-submodule-sync[bot]` | App that opens sync PRs. |
 
 ### Caller template
