@@ -181,9 +181,10 @@ job: findings are warning annotations and a job summary.
 
 ### Checks
 
-- **Branch:** `<cc|oc|ag|devin>/<lowercase-jira-key>-<slug>`, or
-  `<cc|oc|ag|devin>/no-ticket-<slug>`.
-- **Commits:** each has an `Agent: <claude-code|opencode|antigravity|devin>` trailer.
+- **Branch:** `<cc|oc|ag|devin|codex|copilot>/<lowercase-jira-key>-<slug>`, or
+  `<cc|oc|ag|devin|codex|copilot>/no-ticket-<slug>`.
+- **Commits:** each has an `Agent: <claude-code|opencode|antigravity|devin|codex|copilot>`
+  trailer.
 
 Merge commits and commits authored by Dependabot are not checked, and a Dependabot PR's
 branch name is not checked. The `chore/sync-openspec-shared` PR opened by the sync App is

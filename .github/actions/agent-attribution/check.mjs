@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { git, printReport } from '../lib/common.mjs';
 
-const BRANCH = /^(cc|oc|ag|devin)\/([a-z][a-z0-9]+-[0-9]+|no-ticket)-[a-z0-9-]+$/;
-const AGENTS = ['claude-code', 'opencode', 'antigravity', 'devin'];
+const PREFIXES = ['cc', 'oc', 'ag', 'devin', 'codex', 'copilot'];
+const BRANCH = new RegExp(`^(${PREFIXES.join('|')})/([a-z][a-z0-9]+-[0-9]+|no-ticket)-[a-z0-9-]+$`);
+const AGENTS = ['claude-code', 'opencode', 'antigravity', 'devin', 'codex', 'copilot'];
 const DEPENDABOT = 'dependabot[bot]';
 const SYNC_BRANCH = 'chore/sync-openspec-shared';
 
@@ -13,7 +14,8 @@ export function checkAttribution({ cwd, pullRequest, syncAppLogin }) {
 
   const warnings = [];
   if (user.login !== DEPENDABOT && !BRANCH.test(head.ref)) {
-    warnings.push(`Branch ${JSON.stringify(head.ref)} does not match <cc|oc|ag|devin>/<lowercase-jira-key>-<slug> or <cc|oc|ag|devin>/no-ticket-<slug>.`);
+    const prefix = `<${PREFIXES.join('|')}>`;
+    warnings.push(`Branch ${JSON.stringify(head.ref)} does not match ${prefix}/<lowercase-jira-key>-<slug> or ${prefix}/no-ticket-<slug>.`);
   }
   const missing = commitsWithoutAgent(cwd, base.sha, head.sha);
   if (missing.length > 0) {
@@ -24,13 +26,13 @@ export function checkAttribution({ cwd, pullRequest, syncAppLogin }) {
 }
 
 function commitsWithoutAgent(cwd, baseSha, headSha) {
-  const format = '--format=%h%x00%an%x00%s%x00%(trailers:key=Agent,valueonly,separator=%x2C)';
+  const format = '--format=%h%x00%an%x00%s%x00%(trailers:key=Agent,valueonly,separator=%x0A)';
   const fields = git(cwd, 'log', '--no-merges', '-z', format, `${baseSha}..${headSha}`, '--').split('\0');
   const missing = [];
   for (let i = 0; i + 3 < fields.length; i += 4) {
     const [sha, author, subject, trailers] = fields.slice(i, i + 4);
     if (author === DEPENDABOT) continue;
-    if (!trailers.split(',').some((value) => AGENTS.includes(value.trim()))) missing.push({ sha, subject });
+    if (!trailers.split('\n').some((value) => AGENTS.includes(value.trim()))) missing.push({ sha, subject });
   }
   return missing;
 }

@@ -23,7 +23,7 @@ function pr(messages, { branch = 'devin/tools-20-add-check', author = 'dougis', 
 const check = ({ repo, pullRequest }) => checkAttribution({ cwd: repo.dir, pullRequest: pullRequest(), syncAppLogin: SYNC_APP });
 const attributed = (agent) => `feat: x\n\nbody\n\nAgent: ${agent}\nRefs: TOOLS-20`;
 
-for (const branch of ['cc/proj-123-add-auth', 'oc/proj-1-x', 'ag/a2b-9-x-y', 'devin/no-ticket-fix-typo']) {
+for (const branch of ['cc/proj-123-add-auth', 'oc/proj-1-x', 'ag/a2b-9-x-y', 'devin/no-ticket-fix-typo', 'codex/proj-1-x', 'copilot/no-ticket-x']) {
   test(`branch ${branch} is accepted`, () => {
     assert.deepEqual(check(pr([attributed('devin')], { branch })).warnings, []);
   });
@@ -37,7 +37,7 @@ for (const branch of ['feature/proj-1-x', 'cc/PROJ-1-x', 'cc/proj-1', 'cc/no-tic
   });
 }
 
-for (const agent of ['claude-code', 'opencode', 'antigravity', 'devin']) {
+for (const agent of ['claude-code', 'opencode', 'antigravity', 'devin', 'codex', 'copilot']) {
   test(`Agent: ${agent} is accepted`, () => {
     assert.deepEqual(check(pr([attributed(agent)])).warnings, []);
   });
@@ -47,6 +47,7 @@ for (const [name, message] of [
   ['no trailer', 'feat: x'],
   ['unknown agent', 'feat: x\n\nAgent: cursor'],
   ['empty value', 'feat: x\n\nAgent:'],
+  ['a comma-separated value', 'feat: x\n\nAgent: devin, cursor'],
   ['not in the trailer block', 'feat: x\n\nAgent: devin\n\nmore body text'],
 ]) {
   test(`a commit with ${name} is warned about`, () => {
@@ -55,6 +56,10 @@ for (const [name, message] of [
     assert.match(warnings[0], /Agent: trailer.*"feat: x"/);
   });
 }
+
+test('one valid value among several Agent: trailers is accepted', () => {
+  assert.deepEqual(check(pr(['feat: x\n\nAgent: cursor\nAgent: devin'])).warnings, []);
+});
 
 test('only the commits without a trailer are listed', () => {
   const { warnings } = check(pr(['one', attributed('devin'), 'two']));
