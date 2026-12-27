@@ -1,0 +1,12 @@
+name: Agent attribution
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  attribution:
+    uses: dougis-org/cicd-tooling/.github/workflows/agent-attribution-check.yml@main
