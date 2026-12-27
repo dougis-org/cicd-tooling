@@ -1,6 +1,7 @@
 import { isDependencyUpdate } from './dependencies.mjs';
 
 export const DEPENDABOT = 'dependabot[bot]';
+const HOTFIX_PREFIX = 'hotfix/';
 
 const DEFAULT_PATTERNS = {
   test: ['**/test/**', '**/tests/**', '**/e2e/**', '**/__tests__/**', '**/__mocks__/**', '**/*.test.*', '**/*.spec.*'],
@@ -26,6 +27,7 @@ export function decide(pr) {
 
   const changes = activeChanges(files);
   if (changes.length > 0) return { rule: 'active-change', changes };
+  if (pr.headRef?.startsWith(HOTFIX_PREFIX)) return { rule: 'hotfix' };
 
   return { rule: 'missing-change', needsChange: paths.filter((_, index) => !categories[index]) };
 }

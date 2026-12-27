@@ -85,6 +85,13 @@ test('T26 a missing change lists the files and how to add one', async () => {
   assert.match(output, /skip_specs: true/);
 });
 
+test('a hotfix branch passes without a change and installs nothing', async () => {
+  const repo = mergedPr(BASE, ({ write }) => write({ 'src/app.ts': 'b' }));
+  const { code, output } = await gate(repo, { pullRequest: { number: 1, user: { login: 'dougis' }, commits: 1, head: { ref: 'hotfix/proj-1-fix' } } });
+  assert.equal(code, 0, output);
+  assert.match(output, /`hotfix\/` branch/);
+});
+
 test('T27 an exempt PR passes, names the rule and installs nothing', async () => {
   const repo = mergedPr(BASE, ({ write }) => write({ 'README.md': 'b' }));
   const { code, output } = await gate(repo);

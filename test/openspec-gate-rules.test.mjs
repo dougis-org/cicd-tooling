@@ -9,10 +9,11 @@ const M = (path, before = '', after = 'x') => ({ status: 'M', path, before, afte
 const A = (path) => ({ status: 'A', path });
 const D = (path) => ({ status: 'D', path });
 
-const run = (files, { author = 'dougis', extraPatterns = {}, dependabotCommitsOnly = false } = {}) =>
+const run = (files, { author = 'dougis', headRef = 'feature/x', extraPatterns = {}, dependabotCommitsOnly = false } = {}) =>
   decide({
     files,
     author,
+    headRef,
     syncAppLogin: SYNC_APP,
     submodulePath: '.github/openspec-shared',
     extraPatterns,
@@ -85,6 +86,12 @@ const CASES = [
   ['T20 Dependabot PR with other commits', [M('src/app.ts')], 'missing-change', ['src/app.ts'], { author: DEPENDABOT }],
   ['T20 person with Dependabot commits', [M('src/app.ts')], 'missing-change', ['src/app.ts'], { dependabotCommitsOnly: true }],
   ['T22 change only deleted', [M('src/app.ts'), D('openspec/changes/x/tasks.md')], 'missing-change', ['src/app.ts', 'openspec/changes/x/tasks.md']],
+  // Hotfix branches
+  ['hotfix branch without a change', [M('src/app.ts')], 'hotfix', [], { headRef: 'hotfix/proj-1-fix' }],
+  ['hotfix branch still validates a change it carries', [M('src/app.ts'), A('openspec/changes/y/proposal.md')], 'active-change', [], { headRef: 'hotfix/proj-1-fix' }],
+  ...['hotfix', 'hotfix-proj-1', 'Hotfix/x', 'devin/hotfix/x'].map((headRef) => [
+    `branch ${headRef} is not a hotfix`, [M('src/app.ts')], 'missing-change', ['src/app.ts'], { headRef },
+  ]),
   ['file directly in changes/', [M('src/app.ts'), M('openspec/changes/README.md')], 'missing-change', ['src/app.ts', 'openspec/changes/README.md']],
 ];
 
