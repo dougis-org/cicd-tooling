@@ -7,13 +7,14 @@ const BRANCH = /^(cc|oc|ag|devin|codex|copilot)\/([a-z][a-z0-9]+-[0-9]+|no-ticke
 const AGENTS = ['claude-code', 'opencode', 'antigravity', 'devin', 'codex', 'copilot'];
 const DEPENDABOT = 'dependabot[bot]';
 const SYNC_BRANCH = 'chore/sync-openspec-shared';
+const HOTFIX_PREFIX = 'hotfix/';
 
 export function checkAttribution({ cwd, pullRequest, syncAppLogin }) {
   const { head, base, user } = pullRequest;
   if (head.ref === SYNC_BRANCH && user.login === syncAppLogin) return { skipped: 'automated `openspec-shared` sync PR', warnings: [] };
 
   const warnings = [];
-  if (user.login !== DEPENDABOT && !BRANCH.test(head.ref)) {
+  if (user.login !== DEPENDABOT && !head.ref.startsWith(HOTFIX_PREFIX) && !BRANCH.test(head.ref)) {
     const prefix = `<${PREFIXES.join('|')}>`;
     warnings.push(`Branch ${JSON.stringify(head.ref)} does not match ${prefix}/<lowercase-jira-key>-<slug> or ${prefix}/no-ticket-<slug>.`);
   }

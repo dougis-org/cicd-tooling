@@ -182,7 +182,7 @@ job: findings are warning annotations and a job summary.
 ### Checks
 
 - **Branch:** `<cc|oc|ag|devin|codex|copilot>/<lowercase-jira-key>-<slug>`, or
-  `<cc|oc|ag|devin|codex|copilot>/no-ticket-<slug>`.
+  `<cc|oc|ag|devin|codex|copilot>/no-ticket-<slug>`. Any `hotfix/` branch is also accepted.
 - **Commits:** each has an `Agent: <claude-code|opencode|antigravity|devin|codex|copilot>`
   trailer.
 

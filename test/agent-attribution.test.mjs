@@ -23,13 +23,13 @@ function pr(messages, { branch = 'devin/tools-20-add-check', author = 'dougis', 
 const check = ({ repo, pullRequest }) => checkAttribution({ cwd: repo.dir, pullRequest: pullRequest(), syncAppLogin: SYNC_APP });
 const attributed = (agent) => `feat: x\n\nbody\n\nAgent: ${agent}\nRefs: TOOLS-20`;
 
-for (const branch of ['cc/proj-123-add-auth', 'oc/proj-1-x', 'ag/a2b-9-x-y', 'devin/no-ticket-fix-typo', 'codex/proj-1-x', 'copilot/no-ticket-x']) {
+for (const branch of ['cc/proj-123-add-auth', 'oc/proj-1-x', 'ag/a2b-9-x-y', 'devin/no-ticket-fix-typo', 'codex/proj-1-x', 'copilot/no-ticket-x', 'hotfix/proj-1-x', 'hotfix/urgent']) {
   test(`branch ${branch} is accepted`, () => {
     assert.deepEqual(check(pr([attributed('devin')], { branch })).warnings, []);
   });
 }
 
-for (const branch of ['feature/proj-1-x', 'cc/PROJ-1-x', 'cc/proj-1', 'cc/no-ticket', 'cc/add-auth', 'TOOLS-20/add-auth', 'x/cc/proj-1-x', 'chore/sync-openspec-shared']) {
+for (const branch of ['feature/proj-1-x', 'cc/PROJ-1-x', 'cc/proj-1', 'cc/no-ticket', 'cc/add-auth', 'TOOLS-20/add-auth', 'x/cc/proj-1-x', 'chore/sync-openspec-shared', 'hotfix-proj-1-x', 'devin/hotfix/x']) {
   test(`branch ${branch} is warned about`, () => {
     const { warnings } = check(pr([attributed('devin')], { branch }));
     assert.equal(warnings.length, 1);
