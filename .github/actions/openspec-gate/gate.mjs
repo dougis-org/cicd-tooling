@@ -13,6 +13,7 @@ const PASS_MESSAGES = new Map([
   ['sync', () => 'automated `openspec-shared` sync PR.'],
   ['archive', () => 'archive PR.'],
   ['dependabot', () => 'Dependabot PR with only Dependabot commits.'],
+  ['hotfix', () => '`hotfix/` branch, so no OpenSpec change is required.'],
   ['exempt-files', ({ categories }) => `only exempt files (${categories.join(', ') || 'none changed'}).`],
 ]);
 
@@ -21,6 +22,8 @@ export async function runGate({ cwd, pullRequest, listCommits, installCli, setti
     const result = decide({
       files: changedFiles(cwd),
       author: pullRequest.user.login,
+      headRef: pullRequest.head?.ref,
+      exists: (path) => git(cwd, 'ls-tree', 'HEAD', '--', path) !== '',
       dependabotCommitsOnly: await isDependabotOnly({ pullRequest, headSha: git(cwd, 'rev-parse', 'HEAD^2').trim(), listCommits, log }),
       read: (side, path) => git(cwd, 'show', `${side === 'before' ? 'HEAD^1' : 'HEAD'}:${path}`),
       ...settings,

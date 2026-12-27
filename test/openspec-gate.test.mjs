@@ -85,6 +85,31 @@ test('T26 a missing change lists the files and how to add one', async () => {
   assert.match(output, /skip_specs: true/);
 });
 
+test('a hotfix branch passes without a change and installs nothing', async () => {
+  const repo = mergedPr(BASE, ({ write }) => write({ 'src/app.ts': 'b' }));
+  const { code, output } = await gate(repo, { pullRequest: { number: 1, user: { login: 'dougis' }, commits: 1, head: { ref: 'hotfix/proj-1-fix' } } });
+  assert.equal(code, 0, output);
+  assert.match(output, /`hotfix\/` branch/);
+});
+
+for (const [name, removed, code, expected] of [
+  ['deleting part of a change still validates it', ['specs/greeting/spec.md'], 1, /errors in add-x/],
+  ['removing a whole change passes', ['specs/greeting/spec.md', 'proposal.md'], 0, /`hotfix\/` branch/],
+]) {
+  test(`a hotfix branch ${name}`, async () => {
+    const repo = mergedPr({ ...BASE, ...valid('add-x') }, ({ write, git }) => {
+      write({ 'src/app.ts': 'b' });
+      git(['rm', '-q', ...removed.map((path) => `openspec/changes/add-x/${path}`)]);
+    });
+    const result = await gate(repo, {
+      pullRequest: { number: 1, user: { login: 'dougis' }, commits: 1, head: { ref: 'hotfix/x' } },
+      installCli: fakeCli(['add-x']),
+    });
+    assert.equal(result.code, code, result.output);
+    assert.match(result.output, expected);
+  });
+}
+
 test('T27 an exempt PR passes, names the rule and installs nothing', async () => {
   const repo = mergedPr(BASE, ({ write }) => write({ 'README.md': 'b' }));
   const { code, output } = await gate(repo);

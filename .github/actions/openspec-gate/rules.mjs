@@ -1,6 +1,7 @@
 import { isDependencyUpdate } from './dependencies.mjs';
 
 export const DEPENDABOT = 'dependabot[bot]';
+const HOTFIX_PREFIX = 'hotfix/';
 
 const DEFAULT_PATTERNS = {
   test: ['**/test/**', '**/tests/**', '**/e2e/**', '**/__tests__/**', '**/__mocks__/**', '**/*.test.*', '**/*.spec.*'],
@@ -26,6 +27,11 @@ export function decide(pr) {
 
   const changes = activeChanges(files);
   if (changes.length > 0) return { rule: 'active-change', changes };
+  if (pr.headRef?.startsWith(HOTFIX_PREFIX)) {
+    // Deleting a file can leave a change invalid, so validate whatever is left of it.
+    const remaining = changeNames(files).filter((name) => pr.exists(`openspec/changes/${name}`));
+    return remaining.length > 0 ? { rule: 'active-change', changes: remaining } : { rule: 'hotfix' };
+  }
 
   return { rule: 'missing-change', needsChange: paths.filter((_, index) => !categories[index]) };
 }
@@ -47,8 +53,12 @@ function categoryOf(file, { extraPatterns, read }) {
 }
 
 function activeChanges(files) {
+  return changeNames(files.filter(({ status }) => status !== 'D'));
+}
+
+function changeNames(files) {
   const names = files
-    .filter(({ status, path }) => status !== 'D' && !path.startsWith(ARCHIVE))
+    .filter(({ path }) => !path.startsWith(ARCHIVE))
     .flatMap(({ path }) => /^openspec\/changes\/([^/]+)\//.exec(path)?.[1] ?? []);
   return [...new Set(names)].sort();
 }

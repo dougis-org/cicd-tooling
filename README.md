@@ -104,7 +104,10 @@ The first rule that matches decides:
      `ARG` default that only `FROM` lines use, as a tag, counts as an image tag.
 5. **Adds or edits `openspec/changes/<name>/`:** each such change must pass
    `openspec validate <name> --strict`.
-6. **Anything else** fails, and the job summary lists the files.
+6. **Hotfix branch:** the PR's head branch starts with `hotfix/`. Passes without a change.
+   A change the PR does carry is still validated under rule 5. Anyone who can name a PR's
+   branch can use this, forks included, so check the branch name in review.
+7. **Anything else** fails, and the job summary lists the files.
 
 Files under `openspec/` are never exempt files. A rename counts as deleting the old path
 and adding the new one. Tool configuration such as `vitest.config.ts` needs a change
