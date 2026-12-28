@@ -1,5 +1,5 @@
 name: 'Codacy Coverage Reporter'
-description: 'Downloads and runs the Codacy Coverage Reporter CLI'
+description: 'Downloads and runs the Codacy Coverage Reporter CLI on Linux x64'
 inputs:
   codacy-api-token:
     description: 'Codacy API Token'
@@ -29,23 +29,37 @@ runs:
         CODACY_ORGANIZATION_PROVIDER: gh
         CODACY_USERNAME: ${{ inputs.codacy-username }}
         CODACY_PROJECT_NAME: ${{ inputs.codacy-project-name }}
+        COVERAGE_FILE: ${{ inputs.coverage-file }}
+        FINAL: ${{ inputs.final }}
       run: |
+        set -euo pipefail
+
+        case "$FINAL" in
+          true|false) ;;
+          *) echo "::error::The final input must be 'true' or 'false'."; exit 1 ;;
+        esac
+
         if [ -z "$CODACY_API_TOKEN" ]; then
           echo "CODACY_API_TOKEN not set (fork PR or missing secret), skipping coverage upload"
           exit 0
         fi
-        curl -Ls https://coverage.codacy.com/get.sh -o codacy-coverage-reporter.sh
-        chmod +x codacy-coverage-reporter.sh
 
-        if [ "${{ inputs.final }}" = "true" ]; then
+        if [ "$FINAL" = false ] && { [ ! -f "$COVERAGE_FILE" ] || [ ! -s "$COVERAGE_FILE" ]; }; then
+          echo "Coverage file not found or empty; skipping upload"
+          exit 0
+        fi
+
+        reporter=$(mktemp "$RUNNER_TEMP/codacy-coverage-reporter.XXXXXX")
+        trap 'rm -f -- "$reporter"' EXIT
+        curl -fsSL -o "$reporter" https://github.com/codacy/codacy-coverage-reporter/releases/download/14.1.4/codacy-coverage-reporter-linux
+        printf '%s  %s\n' 'b3f557fe5217308df9fc0829bbca4ce211d3f62daef0a5203a9768b63ca1b70f' "$reporter" | sha256sum -c
+        chmod +x "$reporter"
+
+        if [ "$FINAL" = true ]; then
           echo "Finalizing coverage on Codacy..."
-          ./codacy-coverage-reporter.sh final
+          "$reporter" final
         else
-          if [ -n "${{ inputs.coverage-file }}" ] && [ -f "${{ inputs.coverage-file }}" ] && [ -s "${{ inputs.coverage-file }}" ]; then
-            echo "Uploading coverage from ${{ inputs.coverage-file }}..."
-            ./codacy-coverage-reporter.sh report --partial -l Javascript -r "${{ inputs.coverage-file }}"
-            ./codacy-coverage-reporter.sh report --partial -l TypeScript -r "${{ inputs.coverage-file }}"
-          else
-            echo "Coverage file not found or empty at '${{ inputs.coverage-file }}'; skipping upload"
-          fi
+          echo "Uploading coverage to Codacy..."
+          "$reporter" report --partial -l Javascript -r "$COVERAGE_FILE"
+          "$reporter" report --partial -l TypeScript -r "$COVERAGE_FILE"
         fi
