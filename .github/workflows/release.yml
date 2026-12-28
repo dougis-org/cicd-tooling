@@ -15,6 +15,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,13 +30,12 @@ jobs:
           set -euo pipefail
 
           # Classify commit
-          if echo "$COMMIT_MSG" | grep -qE '^[a-z]+(\([^)]+\))?!:' || \
-             echo "$COMMIT_MSG" | grep -qE '^BREAKING CHANGE:'; then
-            BUMP=major
-          elif echo "$COMMIT_MSG" | grep -qE '^feat(\([^)]+\))?:'; then
-            BUMP=minor
-          elif echo "$COMMIT_MSG" | grep -qE '^fix(\([^)]+\))?:'; then
-            BUMP=patch
+          if grep -qE '^[a-z]+(\([^)]+\))?!:|^BREAKING CHANGE:' <<< "$COMMIT_MSG"; then
+            BUMP='major'
+          elif grep -qE '^feat(\([^)]+\))?:' <<< "$COMMIT_MSG"; then
+            BUMP='minor'
+          elif grep -qE '^fix(\([^)]+\))?:' <<< "$COMMIT_MSG"; then
+            BUMP='patch'
           else
             echo "Non-conventional commit — skipping release."
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -45,18 +45,18 @@ jobs:
           echo "Bump type: $BUMP"
 
           # Find latest semver tag
-          LATEST=$(git tag --list 'v*.*.*' --sort=-version:refname | head -1)
+          LATEST=$(git tag --list 'v*.*.*' --sort=-version:refname |
+            awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found = 1 }')
 
           if [ -z "$LATEST" ]; then
             echo "No existing tag — bootstrapping at v1.0.0"
             NEW_TAG="v1.0.0"
           else
             echo "Latest tag: $LATEST"
-            # Strip leading 'v'
-            VERSION="${LATEST#v}"
-            MAJOR=$(echo "$VERSION" | cut -d. -f1)
-            MINOR=$(echo "$VERSION" | cut -d. -f2)
-            PATCH=$(echo "$VERSION" | cut -d. -f3)
+            IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
+            MAJOR=$((10#$MAJOR))
+            MINOR=$((10#$MINOR))
+            PATCH=$((10#$PATCH))
 
             case "$BUMP" in
               major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
@@ -68,9 +68,7 @@ jobs:
           fi
 
           echo "New tag: $NEW_TAG"
-          echo "skip=false"        >> "$GITHUB_OUTPUT"
-          echo "new_tag=$NEW_TAG"  >> "$GITHUB_OUTPUT"
-          echo "major=v$(echo "$NEW_TAG" | cut -d. -f1 | tr -d 'v')" >> "$GITHUB_OUTPUT"
+          printf 'skip=false\nnew_tag=%s\nmajor=%s\n' "$NEW_TAG" "${NEW_TAG%%.*}" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release
         if: steps.version.outputs.skip != 'true'
@@ -80,6 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$NEW_TAG" \
+            --target "$GITHUB_SHA" \
             --generate-notes \
             --title "$NEW_TAG"
           echo "Created release $NEW_TAG"
@@ -92,6 +91,6 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -f "$MAJOR_TAG"
+          git tag -f "$MAJOR_TAG" "$GITHUB_SHA"
           git push origin "$MAJOR_TAG" --force
           echo "Updated floating tag $MAJOR_TAG"
