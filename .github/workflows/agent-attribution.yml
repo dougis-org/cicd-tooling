@@ -9,4 +9,4 @@ permissions:
 
 jobs:
   attribution:
-    uses: dougis-org/cicd-tooling/.github/workflows/agent-attribution-check.yml@main
+    uses: ./.github/workflows/agent-attribution-check.yml
