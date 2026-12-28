@@ -7,6 +7,10 @@ on:
         description: Linux runner label for the wait job
         type: string
         default: ubuntu-latest
+      fail-on-timeout:
+        description: Fail instead of warning if AI reviews do not finish in time
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref || github.run_id }}
@@ -24,20 +28,24 @@ jobs:
     steps:
       - name: Wait until AI reviews are complete
         uses: actions/github-script@v8
+        env:
+          FAIL_ON_TIMEOUT: ${{ inputs.fail-on-timeout }}
         with:
           script: |
             const owner = context.repo.owner
             const repo = context.repo.repo
-            const ref = context.payload.pull_request?.head?.sha ?? context.sha
-            const pullNumber =
-              context.payload.pull_request?.number ??
+            const pullRequest =
+              context.payload.pull_request ??
               (
                 await github.rest.repos.listPullRequestsAssociatedWithCommit({
                   owner,
                   repo,
-                  commit_sha: ref,
+                  commit_sha: context.sha,
                 })
-              ).data.find((pullRequest) => pullRequest.state === 'open')?.number
+              ).data.find((pullRequest) => pullRequest.state === 'open')
+            const pullNumber = pullRequest?.number
+            const headSha = pullRequest?.head?.sha ?? context.sha
+            const failOnTimeout = process.env.FAIL_ON_TIMEOUT === 'true'
             const reviewers = [
               {
                 label: 'Copilot',
@@ -72,10 +80,10 @@ jobs:
             await wait(initialSleepMs)
 
             while (true) {
-              const { data } = await github.rest.checks.listForRef({
+              const checkRuns = await github.paginate(github.rest.checks.listForRef, {
                 owner,
                 repo,
-                ref,
+                ref: headSha,
                 per_page: 100,
               })
               const reviews = pullNumber
@@ -87,7 +95,6 @@ jobs:
                   })
                 : []
 
-              const checkRuns = data.check_runs ?? []
               const reviewStates = reviewers.map((reviewer) => {
                 const matchingChecks = checkRuns.filter((check) =>
                   reviewer.checkPatterns.some((pattern) => pattern.test(check.name)),
@@ -96,11 +103,12 @@ jobs:
                   (check) =>
                     check.status === 'completed' && check.conclusion === 'success',
                 )
-                const submittedReviews = reviews.filter((review) => {
+                const currentReviews = reviews.filter((review) => {
                   const login = review.user?.login?.toLowerCase()
                   const state = review.state?.toUpperCase()
 
                   return (
+                    review.commit_id === headSha &&
                     Boolean(review.submitted_at) &&
                     Boolean(login) &&
                     reviewer.reviewAuthors.includes(login) &&
@@ -108,24 +116,18 @@ jobs:
                     state !== 'DISMISSED'
                   )
                 })
-                const currentReviews = submittedReviews.filter(
-                  (review) => review.commit_id === ref,
-                )
-                const hasHistoricalReview = submittedReviews.length > 0
-
                 return {
                   label: reviewer.label,
                   matching: matchingChecks.length,
                   completedChecks: completedChecks.length,
                   reviews: currentReviews.length,
-                  historicalReviews: submittedReviews.length,
-                  complete: completedChecks.length > 0 || hasHistoricalReview,
+                  complete: completedChecks.length > 0 || currentReviews.length > 0,
                 }
               })
 
               const allComplete = reviewStates.every((state) => state.complete)
 
-              core.info(`Observed ${checkRuns.length} check run(s) on ${ref}`)
+              core.info(`Observed ${checkRuns.length} check run(s) on ${headSha}`)
               core.info(
                 pullNumber
                   ? `Observed ${reviews.length} review record(s) on PR #${pullNumber}`
@@ -133,7 +135,7 @@ jobs:
               )
               for (const state of reviewStates) {
                 core.info(
-                  `${state.label}: ${state.completedChecks}/${state.matching} successful check(s), ${state.reviews} current-head review(s), ${state.historicalReviews} total submitted review(s), complete=${state.complete}`,
+                  `${state.label}: ${state.completedChecks}/${state.matching} successful check(s), ${state.reviews} current-head review(s), complete=${state.complete}`,
                 )
               }
 
@@ -144,7 +146,12 @@ jobs:
 
               const elapsedMs = Date.now() - startTime
               if (elapsedMs >= maxWaitMs) {
-                core.info('Reached 10 minute wait gate. Passing workflow even though checks are not complete yet.')
+                const message = 'Timed out after 10 minutes waiting for AI reviews on the current head.'
+                if (failOnTimeout) {
+                  core.setFailed(message)
+                } else {
+                  core.warning(`${message} Continuing because fail-on-timeout is false.`)
+                }
                 return
               }
 
