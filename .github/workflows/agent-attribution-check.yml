@@ -28,6 +28,6 @@ jobs:
           persist-credentials: false
 
       - name: Check branch prefix and commit Agent trailers
-        uses: dougis-org/cicd-tooling/.github/actions/agent-attribution@main
+        uses: dougis-org/cicd-tooling/.github/actions/agent-attribution@0c9e1e32eac7a39dfc43e8d794fa24858ef9494f # main
         with:
           sync-app-login: ${{ inputs.sync-app-login }}
